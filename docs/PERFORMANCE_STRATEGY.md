@@ -5,24 +5,21 @@
 ---
 
 ## 1. Architecture Safeguards
-- **Progressive WebGL Loading:** `SceneCanvas` is code-split via `React.lazy` in `src/app/App.tsx`; semantic HTML (`DIGITAL MATTER`) paints in the `32.80 kB` (`12.59 kB` gzip) main bundle while `three-vendor` (`1,103.29 kB` / `304.69 kB` gzip) loads asynchronously.
+- **Progressive WebGL Loading:** `SceneCanvas` is code-split via `React.lazy` in `src/app/App.tsx`; semantic HTML (`DIGITAL MATTER`) paints in the `32.96 kB` (`12.65 kB` gzip) main bundle while `three-vendor` (`1,104.49 kB` / `305.20 kB` gzip) loads asynchronously.
 - **5-Tier Adaptive Quality (`deviceTier.ts`):** `ultra` (`[1, 2]`), `high` (`[1, 1.5]`), `medium` (`[1, 1.25]`), `low` (`[1, 1]`), and `fallback` (CSS radial gradient + `FallbackBanner`).
 - **Runtime Hysteresis (`FramePerformanceMonitor`):** 90-frame rolling window, `25ms` average threshold, `5000ms` cooldown stepping down at most one tier per interval.
 - **Render Loop Gating:** `frameloop="never"` when `document.hidden` or `webglContextLost`; `frameloop="demand"` under `prefers-reduced-motion` with `invalidate()`.
-- **Shader & Material Budgets:** `MeshTransmissionMaterial` (`resolution: 256/512`, `samples: 4/6`) gated to `high`/`ultra`; `medium`/`low` glass and `low` tier fall back to single-pass `fresnelFallback.glsl.ts`.
 
 ---
 
-## 2. Measured Runtime Benchmarks (TASK 003)
+## 2. Measured Hardware GPU Benchmarks (Intel UHD Graphics, ANGLE D3D11)
 
-**Test Environment:**
-- **OS / CPU Runtime:** Windows 11 (`Node v24.15.0`)
-- **Browser:** Playwright Headless Chromium `160.0.8195.19`
-- **GPU Driver:** `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` — **CPU software rasterizer** (not hardware GPU)
+- **Browser / GPU:** Google Chrome `158.0.0.0`, `ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)` at `1440x900`, `DPR 1`.
+- **Hero (`loop + hybrid`, `high`):** Idle `56 FPS` (`17.94ms`), Pointer interaction `61 FPS` (`16.49ms`), Scroll `63 FPS` (`15.83ms`).
+- **Quality Tiers (`loop + hybrid`):** `ultra` `54 FPS` (`18.63ms`), `high` `77 FPS` (`12.95ms`), `medium` `120 FPS` (`8.32ms`), `low` `120 FPS` (`8.33ms`).
+- **All 9 `/lab` Combinations (`high`, `DPR 1`):** `50–98 FPS` (`10.21ms–20.11ms`).
 
-**Observed Telemetry (`/lab`, `1440x900`, `DPR 1`):**
-- **Software SwiftShader (`ultra` / `high` with `MeshPhysicalMaterial` / `MeshTransmissionMaterial` + `EffectComposer`):** `2–4 FPS` (`252ms–602ms` frame time) — expected under CPU software rasterization of multi-pass transmission/bloom.
-- **Automatic Step-Down Verification:** `FramePerformanceMonitor` detected sustained >25ms frames and stepped down `ultra -> high -> medium` cleanly.
-- **Software SwiftShader (`medium` single-pass Fresnel fallback, `21,780` triangles):** `11–45 FPS` (`22.1ms–87.7ms` frame time) even on CPU SwiftShader.
+## 3. Software SwiftShader Baseline (Headless Playwright CI)
 
-> **Measurement Note:** Hardware GPU (desktop dGPU/iGPU) 60 FPS measurements have not yet been captured in a non-headless hardware-accelerated browser session and are not claimed here.
+- **Driver:** `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`
+- **Observed:** `2–4 FPS` on `ultra`/`high` multi-pass, `11–45 FPS` on `medium`/`low` single-pass Fresnel fallback.

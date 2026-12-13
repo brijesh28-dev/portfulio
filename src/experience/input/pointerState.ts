@@ -10,7 +10,7 @@ export interface PointerState {
   /** Accumulated damped drag offset */
   dragX: number
   dragY: number
-  /** Whether pointer is actively hovering/touching the viewport */
+  /** True only when pointer is inside an allowed sculpture interaction region */
   active: boolean
   isDown: boolean
   isCoarse: boolean
@@ -30,6 +30,34 @@ export const pointerState: PointerState = {
   lastMoveAt: 0,
 }
 
+const IGNORED_SELECTOR =
+  'a, button, input, select, textarea, label, [role="button"], header, footer, [data-sculpture-ignore="true"]'
+
+export function isSculptureInteractionTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return true
+  }
+  if (target.closest(IGNORED_SELECTOR)) {
+    return false
+  }
+  // If explicit sculpture zones exist on the page, restrict active drag/disturbance
+  // to those regions or unobstructed main background, excluding UI panels.
+  const explicitZones = document.querySelectorAll('[data-sculpture-zone="true"]')
+  if (explicitZones.length > 0) {
+    return Boolean(target.closest('[data-sculpture-zone="true"]'))
+  }
+  return true
+}
+
+export function resetPointerState(): void {
+  pointerState.active = false
+  pointerState.isDown = false
+  pointerState.vx = 0
+  pointerState.vy = 0
+  pointerState.dragX = 0
+  pointerState.dragY = 0
+}
+
 let refCount = 0
 let cleanupListeners: (() => void) | null = null
 
@@ -43,13 +71,29 @@ export function attachPointerListeners(): () => void {
   let prevY = 0
   let prevTime = performance.now()
 
-  const updateNormalized = (clientX: number, clientY: number, isCoarse: boolean) => {
+  const updateNormalized = (
+    clientX: number,
+    clientY: number,
+    isCoarse: boolean,
+    inZone: boolean,
+  ) => {
     const width = Math.max(window.innerWidth, 1)
     const height = Math.max(window.innerHeight, 1)
     const nx = (clientX / width) * 2 - 1
     const ny = -((clientY / height) * 2 - 1)
     const now = performance.now()
     const dt = Math.max((now - prevTime) / 1000, 0.008)
+
+    if (!inZone) {
+      pointerState.active = false
+      pointerState.isDown = false
+      pointerState.vx = 0
+      pointerState.vy = 0
+      prevX = nx
+      prevY = ny
+      prevTime = now
+      return
+    }
 
     pointerState.vx = Math.max(-4, Math.min(4, (nx - prevX) / dt))
     pointerState.vy = Math.max(-4, Math.min(4, (ny - prevY) / dt))
@@ -71,35 +115,51 @@ export function attachPointerListeners(): () => void {
   }
 
   const onPointerMove = (e: PointerEvent) => {
-    updateNormalized(e.clientX, e.clientY, e.pointerType === 'touch')
+    updateNormalized(
+      e.clientX,
+      e.clientY,
+      e.pointerType === 'touch',
+      isSculptureInteractionTarget(e.target),
+    )
   }
 
   const onPointerDown = (e: PointerEvent) => {
-    pointerState.isDown = true
-    updateNormalized(e.clientX, e.clientY, e.pointerType === 'touch')
+    const allowed = isSculptureInteractionTarget(e.target)
+    pointerState.isDown = allowed
+    updateNormalized(e.clientX, e.clientY, e.pointerType === 'touch', allowed)
   }
 
   const onPointerUp = () => {
     pointerState.isDown = false
   }
 
+  const onPointerCancel = () => {
+    resetPointerState()
+  }
+
+  const onWindowBlur = () => {
+    resetPointerState()
+  }
+
   const onPointerLeave = () => {
-    pointerState.active = false
-    pointerState.isDown = false
-    pointerState.vx = 0
-    pointerState.vy = 0
+    resetPointerState()
   }
 
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerdown', onPointerDown, { passive: true })
   window.addEventListener('pointerup', onPointerUp, { passive: true })
+  window.addEventListener('pointercancel', onPointerCancel, { passive: true })
+  window.addEventListener('blur', onWindowBlur)
   document.addEventListener('pointerleave', onPointerLeave, { passive: true })
 
   cleanupListeners = () => {
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerdown', onPointerDown)
     window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerCancel)
+    window.removeEventListener('blur', onWindowBlur)
     document.removeEventListener('pointerleave', onPointerLeave)
+    resetPointerState()
     cleanupListeners = null
   }
 

@@ -36,7 +36,10 @@ export function LabPage() {
       aria-label="Development Experience Laboratory"
       className="pointer-events-none grid min-h-[calc(100dvh-4rem)] grid-cols-1 items-start gap-6 py-8 md:grid-cols-12"
     >
-      <div className="pointer-events-auto border border-[#111111] bg-[#EAE8E1]/92 p-5 md:col-span-5">
+      <div
+        data-sculpture-ignore="true"
+        className="pointer-events-auto border border-[#111111] bg-[#EAE8E1]/92 p-5 md:col-span-5"
+      >
         <div className="flex items-center justify-between border-b border-[#111111]/15 pb-3">
           <div>
             <p className="font-mono text-[10px] tracking-[0.2em] text-[#111111]/60 uppercase">
@@ -280,6 +283,12 @@ export function LabPage() {
           </label>
         </div>
       </div>
+
+      <div
+        data-sculpture-zone="true"
+        aria-hidden="true"
+        className="pointer-events-auto hidden h-[82dvh] md:col-span-7 md:block"
+      />
     </section>
   )
 }

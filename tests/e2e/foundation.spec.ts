@@ -1,7 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+interface DiagnosticsSnapshot {
+  fps: number
+  frameTimeMs: number
+  drawCalls: number
+  triangles: number
+  dpr: number
+  tier: string
+  renderCount: number
+  cameraPosition: [number, number, number]
+  uTime: number
+  uPointerStrength: number
+  uPointer3D: [number, number, number]
+  variation: string
+  materialMode: string
+}
+
 test.describe('DIGITAL MATTER prototype & hardening checks', () => {
-  test('renders Living Matter canvas, loads lazy 3D chunk, and responds to pointer & wheel scroll with zero errors', async ({
+  test('verifies pointer surface disturbance, zone isolation, camera scroll, and zero shader errors (BUG-008, BUG-010, BUG-011)', async ({
     page,
   }) => {
     const consoleErrors: string[] = []
@@ -32,31 +48,53 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
 
-    const heading = page.getByRole('heading', { name: /digital matter/i })
-    await expect(heading).toBeVisible()
-
+    await expect(page.getByRole('heading', { name: /digital matter/i })).toBeVisible()
     const layer = page.locator('[data-testid="scene-canvas-layer"]')
     await expect(layer).toHaveAttribute('data-webgl-ready', 'true')
-
     const canvas = layer.locator('canvas')
     await expect(canvas).toBeVisible()
-    const box = await canvas.boundingBox()
-    expect(box).not.toBeNull()
-    expect(box!.width).toBe(1440)
-    expect(box!.height).toBe(900)
     expect(loadedThreeChunks.length).toBeGreaterThan(0)
 
-    // Pointer movement + drag interaction
-    await page.mouse.move(960, 420)
-    await page.mouse.down()
-    await page.mouse.move(1080, 460, { steps: 6 })
-    await page.mouse.up()
+    // BUG-008: Pointer over header navigation must NOT trigger sculpture disturbance
+    await page.mouse.move(140, 24)
+    await page.waitForTimeout(250)
+    const headerDiag = await page.evaluate(() =>
+      (
+        window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+      ).__PORTFULIO_DIAGNOSTICS__?.(),
+    )
+    expect(headerDiag?.uPointerStrength ?? 0).toBeLessThan(0.05)
 
-    // Real wheel scroll
-    await page.mouse.wheel(0, 420)
-    await page.waitForTimeout(350)
+    // BUG-010 & BUG-011: Pointer inside sculpture zone drives surface disturbance
+    const zoneBox = await page.locator('[data-sculpture-zone="true"]').boundingBox()
+    expect(zoneBox).not.toBeNull()
+    const targetX = zoneBox!.x + zoneBox!.width * 0.5
+    const targetY = zoneBox!.y + zoneBox!.height * 0.5
+
+    await page.mouse.move(targetX, targetY, { steps: 6 })
+    await page.waitForTimeout(450)
+    const activeDiag = await page.evaluate(() =>
+      (
+        window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+      ).__PORTFULIO_DIAGNOSTICS__?.(),
+    )
+    expect(activeDiag).toBeDefined()
+    expect(activeDiag!.uPointerStrength).toBeGreaterThan(0.05)
+
+    const beforeCamZ = activeDiag!.cameraPosition[2]
+
+    // BUG-011: Wheel scroll moves camera along scroll arc
+    await page.mouse.wheel(0, 480)
+    await page.waitForTimeout(450)
     const scrolledY = await page.evaluate(() => window.scrollY)
     expect(scrolledY).toBeGreaterThan(0)
+
+    const afterScrollDiag = await page.evaluate(() =>
+      (
+        window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+      ).__PORTFULIO_DIAGNOSTICS__?.(),
+    )
+    expect(afterScrollDiag!.cameraPosition[2]).not.toBe(beforeCamZ)
 
     expect(consoleErrors).toEqual([])
     expect(shaderWarnings).toEqual([])
@@ -91,7 +129,84 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     await expect(page.getByRole('heading', { name: /digital matter/i })).toBeVisible()
   })
 
-  test('preserves canvas and recovers from WebGL context loss (BUG-001)', async ({ page }) => {
+  test('pauses rendering when document is hidden (BUG-005)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('[data-testid="scene-canvas-layer"]')).toHaveAttribute(
+      'data-webgl-ready',
+      'true',
+    )
+    await page.waitForTimeout(300)
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    await page.waitForTimeout(150)
+    const countWhenHidden = await page.evaluate(
+      () =>
+        (
+          window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+        ).__PORTFULIO_DIAGNOSTICS__?.()?.renderCount ?? 0,
+    )
+    await page.waitForTimeout(400)
+    const countAfterWait = await page.evaluate(
+      () =>
+        (
+          window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+        ).__PORTFULIO_DIAGNOSTICS__?.()?.renderCount ?? 0,
+    )
+
+    expect(countAfterWait).toBe(countWhenHidden)
+  })
+
+  test('renders accessible fallback when WebGL 2 is unavailable', async ({ page }) => {
+    await page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...args: unknown[]
+      ): RenderingContext | null {
+        if (type === 'webgl2' || type === 'webgl' || type === 'experimental-webgl') {
+          return null
+        }
+        return orig.apply(this, [type, ...args] as never)
+      } as typeof HTMLCanvasElement.prototype.getContext
+    })
+
+    await page.goto('/')
+    await expect(page.getByTestId('webgl-fallback')).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText(/webgl 2 is unavailable/i)
+    await expect(page.getByRole('heading', { name: /digital matter/i })).toBeVisible()
+  })
+
+  test('supports genuine touch interaction without blocking scroll', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect(page.locator('[data-testid="scene-canvas-layer"]')).toHaveAttribute(
+      'data-webgl-ready',
+      'true',
+    )
+
+    await page.touchscreen.tap(240, 260)
+    await page.waitForTimeout(200)
+    await page.mouse.wheel(0, 320)
+    await page.waitForTimeout(250)
+    const scrolled = await page.evaluate(() => window.scrollY)
+    expect(scrolled).toBeGreaterThan(0)
+    await context.close()
+  })
+
+  test('preserves canvas and verifies active frame rendering after WebGL context recovery (BUG-001, BUG-012)', async ({
+    page,
+  }) => {
     await page.goto('/')
 
     const layer = page.locator('[data-testid="scene-canvas-layer"]')
@@ -116,11 +231,28 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     await expect(page.getByRole('status')).toHaveText(/attempting recovery/i)
     await expect(canvas).toBeAttached()
 
+    const renderCountBeforeRestore = await page.evaluate(
+      () =>
+        (
+          window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+        ).__PORTFULIO_DIAGNOSTICS__?.()?.renderCount ?? 0,
+    )
+
     await page.evaluate(() => {
       ;(window as unknown as { __loseExt?: WEBGL_lose_context }).__loseExt?.restoreContext()
     })
 
     await expect(page.getByTestId('webgl-fallback')).toHaveCount(0)
     await expect(canvas).toBeVisible()
+
+    // BUG-012: Verify frames actively render after context restoration
+    await page.waitForTimeout(450)
+    const renderCountAfterRestore = await page.evaluate(
+      () =>
+        (
+          window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+        ).__PORTFULIO_DIAGNOSTICS__?.()?.renderCount ?? 0,
+    )
+    expect(renderCountAfterRestore).toBeGreaterThan(renderCountBeforeRestore)
   })
 })

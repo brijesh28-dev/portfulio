@@ -1,3 +1,4 @@
+import type { MaterialMode, SculptureVariation } from '@/experience/config/sceneConfig'
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
 export interface TelemetrySnapshot {
@@ -7,6 +8,13 @@ export interface TelemetrySnapshot {
   triangles: number
   dpr: number
   tier: QualityTier
+  renderCount: number
+  cameraPosition: [number, number, number]
+  uTime: number
+  uPointerStrength: number
+  uPointer3D: [number, number, number]
+  variation: SculptureVariation
+  materialMode: MaterialMode
 }
 
 export const telemetrySnapshot: TelemetrySnapshot = {
@@ -16,6 +24,13 @@ export const telemetrySnapshot: TelemetrySnapshot = {
   triangles: 0,
   dpr: 1,
   tier: 'medium',
+  renderCount: 0,
+  cameraPosition: [0, 0, 0],
+  uTime: 0,
+  uPointerStrength: 0,
+  uPointer3D: [0, 0, 0],
+  variation: 'loop',
+  materialMode: 'hybrid',
 }
 
 export class TelemetryCollector {
@@ -25,19 +40,26 @@ export class TelemetryCollector {
   record(
     deltaSeconds: number,
     drawCalls: number,
-    triangles: number,
+    fallbackTriangles: number,
     dpr: number,
     tier: QualityTier,
+    cameraPos: [number, number, number],
+    variation: SculptureVariation,
+    materialMode: MaterialMode,
   ): void {
     this.frames += 1
     this.accumMs += deltaSeconds * 1000
 
+    telemetrySnapshot.renderCount += 1
     telemetrySnapshot.drawCalls = drawCalls
-    if (triangles > 10) {
-      telemetrySnapshot.triangles = triangles
+    if (fallbackTriangles > 10) {
+      telemetrySnapshot.triangles = fallbackTriangles
     }
     telemetrySnapshot.dpr = dpr
     telemetrySnapshot.tier = tier
+    telemetrySnapshot.cameraPosition = cameraPos
+    telemetrySnapshot.variation = variation
+    telemetrySnapshot.materialMode = materialMode
 
     if (this.accumMs >= 250 && this.frames > 0) {
       const avgMs = this.accumMs / this.frames

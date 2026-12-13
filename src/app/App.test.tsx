@@ -26,11 +26,10 @@ describe('App DIGITAL MATTER shell', () => {
     await waitFor(
       () => {
         expect(screen.getByTestId('webgl-fallback')).toBeInTheDocument()
+        expect(screen.getByRole('status')).toHaveTextContent(/webgl 2 is unavailable/i)
+        expect(screen.getByTestId('webgl-status')).toHaveTextContent('FALLBACK')
       },
       { timeout: 5000 },
     )
-
-    expect(screen.getByRole('status')).toHaveTextContent(/webgl 2 is unavailable/i)
-    expect(screen.getByTestId('webgl-status')).toHaveTextContent('FALLBACK')
   })
 })

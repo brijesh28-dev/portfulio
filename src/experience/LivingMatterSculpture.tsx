@@ -4,18 +4,26 @@ import * as THREE from 'three'
 import { createLivingMatterGeometry } from '@/experience/geometry/livingMatterGeometries'
 import { pointerState } from '@/experience/input/pointerState'
 import { LivingMatterMaterial } from '@/experience/materials/LivingMatterMaterial'
+import { telemetrySnapshot } from '@/experience/utils/telemetry'
 import {
   createLivingMatterUniforms,
   type LivingMatterUniforms,
 } from '@/shaders/common/simplex3d.glsl'
-import { telemetrySnapshot } from '@/experience/utils/telemetry'
 import { useAppStore } from '@/state/useAppStore'
 
 export function LivingMatterSculpture() {
   const meshRef = useRef<THREE.Mesh>(null)
-  const dampedPointer = useRef(new THREE.Vector2(0, 0))
+  const dampedPointer3D = useRef(new THREE.Vector3(0, 0, 1))
   const dampedStrength = useRef(0)
   const uniformsRef = useRef<LivingMatterUniforms>(createLivingMatterUniforms())
+
+  // Pre-allocated raycasting & world-to-local scratch objects (zero per-frame GC)
+  const raycaster = useRef(new THREE.Raycaster())
+  const ndc = useRef(new THREE.Vector2())
+  const fallbackPlane = useRef(new THREE.Plane())
+  const camDir = useRef(new THREE.Vector3())
+  const worldHit = useRef(new THREE.Vector3())
+  const localHit = useRef(new THREE.Vector3(0, 0, 1))
 
   const qualityTier = useAppStore((state) => state.qualityTier)
   const reducedMotion = useAppStore((state) => state.reducedMotion)
@@ -39,7 +47,7 @@ export function LivingMatterSculpture() {
     }
   }, [geometry])
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
     const uniforms = uniformsRef.current
 
@@ -48,20 +56,67 @@ export function LivingMatterSculpture() {
 
     if (reducedMotion) {
       uniforms.uPointerStrength.value = 0
+      telemetrySnapshot.uPointerStrength = 0
       return
     }
 
     uniforms.uTime.value += delta * experience.animationSpeed
 
-    const targetX = pointerState.active ? pointerState.x : 0
-    const targetY = pointerState.active ? pointerState.y : 0
-    const speedMag = Math.min(1.5, Math.hypot(pointerState.vx, pointerState.vy) * 0.35)
-    const targetStrength = pointerState.active
-      ? experience.pointerInfluence * (0.55 + speedMag + (pointerState.isDown ? 0.5 : 0))
-      : 0
+    let hitActive = false
+    let hitAttenuation = 1.0
 
-    dampedPointer.current.x = THREE.MathUtils.damp(dampedPointer.current.x, targetX, 5.5, delta)
-    dampedPointer.current.y = THREE.MathUtils.damp(dampedPointer.current.y, targetY, 5.5, delta)
+    if (pointerState.active && meshRef.current) {
+      ndc.current.set(pointerState.x, pointerState.y)
+      raycaster.current.setFromCamera(ndc.current, state.camera)
+
+      // Note: Three.js raycasts against the undeformed base BufferGeometry;
+      // GPU vertex displacement shifts the visual surface around this resting hit.
+      const hits = raycaster.current.intersectObject(meshRef.current, false)
+      if (hits.length > 0 && hits[0]) {
+        meshRef.current.worldToLocal(localHit.current.copy(hits[0].point))
+        hitActive = true
+        hitAttenuation = 1.0
+      } else {
+        state.camera.getWorldDirection(camDir.current)
+        fallbackPlane.current.setFromNormalAndCoplanarPoint(
+          camDir.current.negate(),
+          meshRef.current.position,
+        )
+        if (raycaster.current.ray.intersectPlane(fallbackPlane.current, worldHit.current)) {
+          meshRef.current.worldToLocal(localHit.current.copy(worldHit.current))
+          hitActive = true
+          hitAttenuation = 0.35
+        }
+      }
+    }
+
+    const speedMag = Math.min(1.5, Math.hypot(pointerState.vx, pointerState.vy) * 0.35)
+    const targetStrength =
+      pointerState.active && hitActive
+        ? experience.pointerInfluence *
+          hitAttenuation *
+          (0.55 + speedMag + (pointerState.isDown ? 0.5 : 0))
+        : 0
+
+    dampedPointer3D.current.x = THREE.MathUtils.damp(
+      dampedPointer3D.current.x,
+      localHit.current.x,
+      6.5,
+      delta,
+    )
+    dampedPointer3D.current.y = THREE.MathUtils.damp(
+      dampedPointer3D.current.y,
+      localHit.current.y,
+      6.5,
+      delta,
+    )
+    dampedPointer3D.current.z = THREE.MathUtils.damp(
+      dampedPointer3D.current.z,
+      localHit.current.z,
+      6.5,
+      delta,
+    )
+
     dampedStrength.current = THREE.MathUtils.damp(
       dampedStrength.current,
       targetStrength,
@@ -69,8 +124,16 @@ export function LivingMatterSculpture() {
       delta,
     )
 
-    uniforms.uPointer.value.copy(dampedPointer.current)
+    uniforms.uPointer.value.copy(dampedPointer3D.current)
     uniforms.uPointerStrength.value = dampedStrength.current
+
+    telemetrySnapshot.uTime = Number(uniforms.uTime.value.toFixed(3))
+    telemetrySnapshot.uPointerStrength = Number(dampedStrength.current.toFixed(4))
+    telemetrySnapshot.uPointer3D = [
+      Number(dampedPointer3D.current.x.toFixed(3)),
+      Number(dampedPointer3D.current.y.toFixed(3)),
+      Number(dampedPointer3D.current.z.toFixed(3)),
+    ]
 
     if (meshRef.current) {
       const targetRotY = pointerState.dragX * 0.9 + uniforms.uTime.value * 0.18

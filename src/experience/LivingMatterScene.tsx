@@ -6,8 +6,14 @@ import { LivingMatterSculpture } from '@/experience/LivingMatterSculpture'
 import { PostProcessing } from '@/experience/PostProcessing'
 import { stepDownQualityTier } from '@/experience/utils/deviceTier'
 import { FramePerformanceMonitor } from '@/experience/utils/performanceMonitor'
-import { TelemetryCollector } from '@/experience/utils/telemetry'
+import { TelemetryCollector, telemetrySnapshot } from '@/experience/utils/telemetry'
 import { useAppStore } from '@/state/useAppStore'
+
+declare global {
+  interface Window {
+    __PORTFULIO_DIAGNOSTICS__?: () => typeof telemetrySnapshot
+  }
+}
 
 export function LivingMatterScene() {
   const monitorRef = useRef<FramePerformanceMonitor | null>(null)
@@ -33,6 +39,18 @@ export function LivingMatterScene() {
   }, [activeTier])
 
   useEffect(() => {
+    if (typeof window === 'undefined') {
+      return
+    }
+    if (import.meta.env.DEV || navigator.webdriver) {
+      window.__PORTFULIO_DIAGNOSTICS__ = () => ({ ...telemetrySnapshot })
+    }
+    return () => {
+      delete window.__PORTFULIO_DIAGNOSTICS__
+    }
+  }, [])
+
+  useEffect(() => {
     invalidate()
   }, [
     reducedMotion,
@@ -45,13 +63,17 @@ export function LivingMatterScene() {
     invalidate,
   ])
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
+    const camPos = state.camera.position
     telemetryRef.current?.record(
       rawDelta,
       gl.info.render.calls,
       gl.info.render.triangles,
       gl.getPixelRatio(),
       activeTier,
+      [Number(camPos.x.toFixed(3)), Number(camPos.y.toFixed(3)), Number(camPos.z.toFixed(3))],
+      experience.variation,
+      experience.materialMode,
     )
 
     if (reducedMotion || experience.qualityOverride !== 'auto') {

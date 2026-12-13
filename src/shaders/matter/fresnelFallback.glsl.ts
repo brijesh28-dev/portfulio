@@ -14,7 +14,7 @@ export function createFresnelFallbackUniforms(mode: MaterialMode): FresnelFallba
   return {
     uTime: { value: 0 },
     uDeformStrength: { value: 0.22 },
-    uPointer: { value: new THREE.Vector2(0, 0) },
+    uPointer: { value: new THREE.Vector3(0, 0, 1) },
     uPointerStrength: { value: 0 },
     uMotionScale: { value: 1 },
     uBaseColor: { value: new THREE.Color(palette.base) },
@@ -43,7 +43,7 @@ export function getFresnelPalette(mode: MaterialMode): {
 export const fresnelFallbackVertexShader = /* glsl */ `
 uniform float uTime;
 uniform float uDeformStrength;
-uniform vec2 uPointer;
+uniform vec3 uPointer;
 uniform float uPointerStrength;
 uniform float uMotionScale;
 

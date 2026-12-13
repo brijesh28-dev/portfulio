@@ -42,7 +42,10 @@ export function DigitalMatterHeroSection() {
     <div ref={containerRef} className="relative">
       {/* 01 / ARRIVAL — Asymmetrical Editorial Hero */}
       <section className="grid min-h-[calc(100dvh-4rem)] grid-cols-1 items-end pb-14 pt-10 md:grid-cols-12 md:items-center md:py-16">
-        <div className="bg-[#EAE8E1]/80 p-3 backdrop-blur-[2px] md:col-span-7 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div
+          data-sculpture-ignore="true"
+          className="bg-[#EAE8E1]/80 p-3 backdrop-blur-[2px] md:col-span-7 md:bg-transparent md:p-0 md:backdrop-blur-none"
+        >
           <FallbackBanner />
 
           <motion.div
@@ -82,8 +85,12 @@ export function DigitalMatterHeroSection() {
           </motion.div>
         </div>
 
-        {/* Open negative space reserved for dominant 3D Living Matter sculpture on desktop */}
-        <div className="hidden md:col-span-5 md:block" aria-hidden="true" />
+        {/* Open negative space & dedicated interaction zone for Living Matter sculpture */}
+        <div
+          data-sculpture-zone="true"
+          className="hidden h-[70dvh] md:col-span-5 md:block"
+          aria-hidden="true"
+        />
       </section>
 
       {/* 02 / SCROLL CHOREOGRAPHY ANCHOR */}

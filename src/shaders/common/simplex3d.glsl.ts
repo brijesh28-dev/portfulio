@@ -4,7 +4,7 @@ export interface LivingMatterUniforms {
   [uniform: string]: THREE.IUniform<unknown>
   uTime: THREE.IUniform<number>
   uDeformStrength: THREE.IUniform<number>
-  uPointer: THREE.IUniform<THREE.Vector2>
+  uPointer: THREE.IUniform<THREE.Vector3>
   uPointerStrength: THREE.IUniform<number>
   uMotionScale: THREE.IUniform<number>
 }
@@ -13,7 +13,7 @@ export function createLivingMatterUniforms(): LivingMatterUniforms {
   return {
     uTime: { value: 0 },
     uDeformStrength: { value: 0.22 },
-    uPointer: { value: new THREE.Vector2(0, 0) },
+    uPointer: { value: new THREE.Vector3(0, 0, 1) },
     uPointerStrength: { value: 0 },
     uMotionScale: { value: 1 },
   }
@@ -88,15 +88,14 @@ float snoise(vec3 v) {
   return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
-vec3 livingMatterDisplace(vec3 pos, vec3 nrm, float t, float strength, vec2 ptr, float ptrStrength) {
+vec3 livingMatterDisplace(vec3 pos, vec3 nrm, float t, float strength, vec3 ptrLocal, float ptrStrength) {
   float n1 = snoise(pos * 1.15 + vec3(t * 0.45, t * 0.32, -t * 0.25));
   float n2 = snoise(pos * 2.35 - vec3(t * 0.28, -t * 0.4, t * 0.35)) * 0.42;
   float field = (n1 + n2) * strength;
 
-  vec3 pointerTarget = vec3(ptr.x * 1.4, ptr.y * 1.4, 0.75);
-  float dist = distance(pos, pointerTarget);
-  float ripple = exp(-dist * 1.65) * sin(dist * 5.0 - t * 3.5) * ptrStrength * 0.45;
-  float push = exp(-dist * 1.8) * ptrStrength * 0.25;
+  float dist = distance(pos, ptrLocal);
+  float ripple = exp(-dist * 2.1) * sin(dist * 6.5 - t * 4.0) * ptrStrength * 0.42;
+  float push = exp(-dist * 2.2) * ptrStrength * 0.22;
 
   return pos + nrm * (field + ripple + push);
 }
@@ -105,7 +104,7 @@ vec3 livingMatterDisplace(vec3 pos, vec3 nrm, float t, float strength, vec2 ptr,
 const DISPLACE_VERTEX_HEADER = /* glsl */ `
 uniform float uTime;
 uniform float uDeformStrength;
-uniform vec2 uPointer;
+uniform vec3 uPointer;
 uniform float uPointerStrength;
 uniform float uMotionScale;
 ${glslSimplex3D}
@@ -114,10 +113,9 @@ ${glslSimplex3D}
 const patchedMaterials = new WeakSet<THREE.Material>()
 
 /**
- * Safely chains onto an existing Material.onBeforeCompile (including Drei's
- * MeshTransmissionMaterial) to apply coherent 3D Simplex + pointer surface
- * disturbance and finite-difference normal recomputation.
- * Idempotent under React StrictMode double-invocation.
+ * Safely chains onto an existing Material.onBeforeCompile AND composes
+ * the original customProgramCacheKey (BUG-007), ensuring compatibility with
+ * Drei's MeshTransmissionMaterial and React StrictMode double-invocation.
  */
 export function applyLivingMatterDisplacement(
   material: THREE.Material,
@@ -130,7 +128,12 @@ export function applyLivingMatterDisplacement(
   patchedMaterials.add(material)
 
   const previousCompile = material.onBeforeCompile
-  material.customProgramCacheKey = () => `living-matter-${cacheSuffix}`
+  const previousCacheKey = material.customProgramCacheKey?.bind(material)
+
+  material.customProgramCacheKey = () => {
+    const baseKey = previousCacheKey ? previousCacheKey() : ''
+    return baseKey ? `${baseKey}|living-matter-${cacheSuffix}` : `living-matter-${cacheSuffix}`
+  }
 
   material.onBeforeCompile = (shader, renderer) => {
     previousCompile.call(material, shader, renderer)
