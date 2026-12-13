@@ -1,42 +1,28 @@
-# Performance Strategy
+# Performance Strategy & Measured Benchmarks
 
-**Target:** Smooth 60 FPS (`<= 16.6ms` frame budget) on capable desktop hardware with graceful, oscillation-free degradation on constrained devices. *(No runtime FPS claims are made until measured in Phase 003+ scenes.)*
+**Target:** Smooth 60 FPS (`<= 16.6ms` frame budget) on capable desktop hardware with graceful, oscillation-free degradation on constrained devices.
 
 ---
 
-## 1. Progressive WebGL Loading
-- `SceneCanvas` is code-split via `React.lazy` in `src/app/App.tsx` and wrapped in `<Suspense fallback={null}>`.
-- Semantic HTML (`RootLayout`, `<h1>`, navigation) renders immediately in the main bundle (`index.js` ~31 kB / ~12 kB gzip) while `three-vendor` loads asynchronously.
+## 1. Architecture Safeguards
+- **Progressive WebGL Loading:** `SceneCanvas` is code-split via `React.lazy` in `src/app/App.tsx`; semantic HTML (`DIGITAL MATTER`) paints in the `32.80 kB` (`12.59 kB` gzip) main bundle while `three-vendor` (`1,103.29 kB` / `304.69 kB` gzip) loads asynchronously.
+- **5-Tier Adaptive Quality (`deviceTier.ts`):** `ultra` (`[1, 2]`), `high` (`[1, 1.5]`), `medium` (`[1, 1.25]`), `low` (`[1, 1]`), and `fallback` (CSS radial gradient + `FallbackBanner`).
+- **Runtime Hysteresis (`FramePerformanceMonitor`):** 90-frame rolling window, `25ms` average threshold, `5000ms` cooldown stepping down at most one tier per interval.
+- **Render Loop Gating:** `frameloop="never"` when `document.hidden` or `webglContextLost`; `frameloop="demand"` under `prefers-reduced-motion` with `invalidate()`.
+- **Shader & Material Budgets:** `MeshTransmissionMaterial` (`resolution: 256/512`, `samples: 4/6`) gated to `high`/`ultra`; `medium`/`low` glass and `low` tier fall back to single-pass `fresnelFallback.glsl.ts`.
 
-## 2. Adaptive DPR & Five-Tier GPU Scaling
-Implemented in `src/experience/utils/deviceTier.ts`:
+---
 
-| Tier | DPR Range | Postprocessing | Multisampling | Target Profile |
-| :--- | :--- | :--- | :--- | :--- |
-| `ultra` | `[1, 2]` | Enabled | `4` | High-spec desktop (>=8 cores, >=8 GB RAM, fine pointer) |
-| `high` | `[1, 1.5]` | Enabled | `0` | Standard desktop GPU |
-| `medium` | `[1, 1.25]` | Disabled | `0` | Mobile / coarse pointer / mid-range |
-| `low` | `[1, 1]` | Disabled | `0` | Constrained hardware or `prefers-reduced-motion` |
-| `fallback` | N/A | N/A | N/A | No WebGL 2 or exhausted context recovery |
+## 2. Measured Runtime Benchmarks (TASK 003)
 
-## 3. Runtime Quality Adaptation with Hysteresis
-Implemented in `src/experience/utils/performanceMonitor.ts`:
-- `FramePerformanceMonitor` tracks a rolling window of `90` frame deltas.
-- Triggers `stepDownQualityTier` (at most one tier per `5000ms` cooldown) only when sustained average frame time exceeds `25ms` (`< 40 FPS`).
-- Clears samples during cooldown so transient spikes never cause quality oscillation.
+**Test Environment:**
+- **OS / CPU Runtime:** Windows 11 (`Node v24.15.0`)
+- **Browser:** Playwright Headless Chromium `160.0.8195.19`
+- **GPU Driver:** `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` — **CPU software rasterizer** (not hardware GPU)
 
-## 4. Rendering Loop & Visibility Gating
-- `SceneCanvas.tsx` listens to `document.visibilitychange`.
-- `frameloop="never"` when the tab is hidden (`document.hidden`).
-- `frameloop="demand"` when `reducedMotion` is enabled (`invalidate()` called on state changes).
-- `frameloop="always"` during active desktop/mobile viewing.
+**Observed Telemetry (`/lab`, `1440x900`, `DPR 1`):**
+- **Software SwiftShader (`ultra` / `high` with `MeshPhysicalMaterial` / `MeshTransmissionMaterial` + `EffectComposer`):** `2–4 FPS` (`252ms–602ms` frame time) — expected under CPU software rasterization of multi-pass transmission/bloom.
+- **Automatic Step-Down Verification:** `FramePerformanceMonitor` detected sustained >25ms frames and stepped down `ultra -> high -> medium` cleanly.
+- **Software SwiftShader (`medium` single-pass Fresnel fallback, `21,780` triangles):** `11–45 FPS` (`22.1ms–87.7ms` frame time) even on CPU SwiftShader.
 
-## 5. Geometry, Texture & Shader Complexity Budgets
-- Future 3D `.glb` assets must be compressed with `@gltf-transform/cli` (Draco/Meshopt) and power-of-two KTX2/WebP textures.
-- **Shader Budgets:** Keep hero fragment shaders <= 40–60 instructions on `medium`/`low`; gate `MeshTransmissionMaterial` and `EffectComposer` to `high`/`ultra`.
-- **Draw Calls:** Target <= 20 draw calls across the persistent scene using `InstancedMesh` and merged static geometry.
-
-## 6. Resource Ownership, Context Recovery & Accessibility
-- **Ownership:** R3F owns declarative JSX materials/geometries; `dispose.ts` disposes only imperative resources and protects `sharedTextures`.
-- **Context Recovery:** Preserves `<Canvas>` during `webglcontextlost`, overlays `FallbackBanner`, retries up to `2` times with a `4000ms` timeout, and switches to permanent `fallback` if exhausted.
-- **Reduced Motion & Mobile:** Disables Lenis interpolation, syncs `scrollMetrics` via native scroll listeners, and uses touch-tap interactions instead of hover tracking.
+> **Measurement Note:** Hardware GPU (desktop dGPU/iGPU) 60 FPS measurements have not yet been captured in a non-headless hardware-accelerated browser session and are not claimed here.

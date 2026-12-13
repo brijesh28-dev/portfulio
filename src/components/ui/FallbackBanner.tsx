@@ -20,9 +20,9 @@ export function FallbackBanner() {
   return (
     <div
       role="status"
-      className="mb-6 flex items-center gap-3 rounded-lg border border-amber-400/30 bg-amber-950/40 px-4 py-3 text-sm text-amber-100"
+      className="mb-6 flex items-center gap-3 border border-[#111111] bg-[#EAE8E1]/95 px-4 py-3 font-mono text-xs text-[#111111]"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+      <AlertTriangle className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
       <span>{message}</span>
     </div>
   )

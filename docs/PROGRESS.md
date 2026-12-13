@@ -1,29 +1,35 @@
 # Project Progress
 
-## TASK 002 — Foundation Hardening & Creative Research
+## TASK 003 — DIGITAL MATTER: Interactive 3D Experience Engine
 
-**Status:** Complete (awaiting architect review before TASK 003)  
+**Status:** Complete (awaiting architect visual & technical review before TASK 004)  
 **Branch:** `main`  
-**Commit Message:** `chore: harden foundation and document creative research`
+**Commit Message:** `feat: build living matter interactive experience prototype`
 
 ---
 
-### BUG-001 through BUG-006 Resolution Matrix
+### Completed Deliverables
 
-| ID | Root Cause | Changed Files | Implementation Summary | Test Evidence | Remaining Limitations |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **BUG-001** | `if (!webglSupported \|\| webglContextLost)` unmounted `<Canvas>` before `webglcontextrestored` could fire; unmemoized `glConfig` also risked reconfiguring lost contexts. | `src/experience/SceneCanvas.tsx`, `src/experience/PostProcessing.tsx`, `src/components/ui/FallbackBanner.tsx`, `src/state/useAppStore.ts`, `tests/e2e/foundation.spec.ts` | Preserved `<Canvas>` behind `webgl-fallback` overlay during recoverable loss; added `4000ms` timeout, max `2` remount retries (`canvasKey`), memoized `glConfig`/`cameraConfig`, gated `PostProcessing` on `!webglContextLost`, and cleaned up listeners/timers. | Playwright `preserves canvas and recovers from WebGL context loss (BUG-001)` passed using `WEBGL_lose_context`. | Automatic recovery relies on browser driver firing `webglcontextrestored`; permanent fallback triggers after 2 failed 4s timeouts. |
-| **BUG-002** | `package.json` `typecheck` ran `tsc --noEmit` on root `tsconfig.json` (`files: []`), checking zero files; `tests/e2e/` was excluded from TS checks. | `package.json`, `tsconfig.node.json` | Updated `typecheck` to `tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json`; added `tests/**/*.ts` and `DOM` lib to `tsconfig.node.json`. | `npm run typecheck` exited 0 and caught real DOM type issues in `foundation.spec.ts` before adding `DOM` lib. | None. |
-| **BUG-003** | `checkWebGLSupport()` accepted WebGL 1 (`webgl`, `experimental-webgl`) and never released the probe context. | `src/experience/hooks/useWebGLSupport.ts`, `src/experience/hooks/useWebGLSupport.test.ts` | Restricted check to `webgl2` only and released temporary probe context via `WEBGL_lose_context.loseContext()`. | Vitest `useWebGLSupport.test.ts` (2/2 passed): verifies WebGL 1 rejection and `loseContext()` call. | `useWebGLSupport` evaluates once on mount; runtime loss is handled by `SceneCanvas` listeners. |
-| **BUG-004** | `MinimalScene.tsx` manually disposed a declarative `<shaderMaterial>` owned by R3F; `disposeMaterial()` disposed textures unconditionally without shared-texture protection. | `src/experience/MinimalScene.tsx`, `src/experience/utils/dispose.ts`, `src/experience/utils/dispose.test.ts` | Removed manual `disposeMaterial` from `MinimalScene.tsx`; updated `disposeMaterial` to default `disposeTextures: false` and respect `sharedTextures` set. | Vitest `dispose.test.ts` (3/3 passed): verifies default texture preservation and `sharedTextures` guard. | Callers creating imperative textures must pass `{ disposeTextures: true, sharedTextures }` explicitly. |
-| **BUG-005** | `<Canvas>` always ran `frameloop="always"` even under `reducedMotion` or hidden document visibility. | `src/experience/SceneCanvas.tsx`, `src/experience/MinimalScene.tsx` | Added `visibilitychange` listener; set `frameloop="never"` when hidden/lost, `frameloop="demand"` when `reducedMotion` is active, and called `invalidate()` on state changes. | Typecheck, unit tests, and Playwright E2E passed. | Playwright E2E did not explicitly simulate `document.hidden` tab switching. |
-| **BUG-006** | Scroll progress existed in both `scrollMetrics` and Zustand `useAppStore`; reduced-motion bypassed Lenis leaving `scrollMetrics` stale. | `src/state/useAppStore.ts`, `src/animation/scrollState.ts`, `src/animation/SmoothScrollProvider.tsx`, `src/animation/scrollState.test.ts` | Removed `scrollProgress` from `useAppStore`; made `scrollMetrics` (`{ progress, velocity, scrollY, limit, source }`) authoritative, with passive native `scroll` + `resize` sync under `reducedMotion`. | Vitest `scrollState.test.ts` (1/1 passed) + Playwright real wheel scroll test (`page.mouse.wheel`). | Native scroll `velocity` is reported as `0` in reduced-motion mode. |
+1. **Persistent Experience Engine (`src/experience/`)**
+   - Extended `SceneCanvas` with `LivingMatterScene`, `CameraRig`, `LightingRig`, shared `pointerState`, and `TelemetryCollector`.
+   - Preserved all TASK 002 hardening (`BUG-001` through `BUG-006`): WebGL 2-only probe + context release, preserved `<Canvas>` during context loss + recovery retries, memoized `glConfig`/`cameraConfig`, `frameloop="never"|"demand"|"always"`, R3F declarative ownership, and `scrollMetrics` parity.
 
----
+2. **Three Procedural Geometry Variations (`src/experience/geometry/livingMatterGeometries.ts`)**
+   - **VAR-A (`loop`):** Twisted organic loop (parametric trefoil-elliptical tube).
+   - **VAR-B (`ribbon`):** Folded fluid ribbon (asymmetric figure-8 lemniscate).
+   - **VAR-C (`cellular`):** Welded (`mergeVertices`) icosahedral cellular shell with coherent cavities/ridges.
 
-### Additional Hardening & Research Deliverables
+3. **Three Physical Material Modes (`src/experience/materials/LivingMatterMaterial.tsx`)**
+   - **MAT-01 (`glass`):** `MeshTransmissionMaterial` with chromatic dispersion on `high`/`ultra`; honest single-pass Fresnel shader fallback on `medium`/`low`.
+   - **MAT-02 (`metal`):** Polished liquid metal (`MeshPhysicalMaterial`) with procedural studio PMREM `<Lightformer>` reflections.
+   - **MAT-03 (`hybrid`):** Hybrid translucent dark obsidian-titanium with subtle metallic edge sheen.
+   - Shared `applyLivingMatterDisplacement()` (`WeakSet`-guarded against `StrictMode` double-wrapping) provides 3D Simplex noise + pointer-ripple deformation and finite-difference normals.
 
-- **Lazy WebGL & Bundle Splitting:** `SceneCanvas` lazy-loaded via `React.lazy` in `src/app/App.tsx`; verified `three-vendor` (`1,032.57 kB` / `280.85 kB` gzip) loads asynchronously in Playwright.
-- **5-Tier Adaptive Quality + Hysteresis:** Upgraded `deviceTier.ts` to `ultra | high | medium | low | fallback` and added `FramePerformanceMonitor` (`90`-frame window, `5000ms` cooldown hysteresis).
-- **Skills:** Updated 3 existing skills and added 6 specialized skills (`procedural-geometry`, `gpu-particle-simulation`, `physically-based-materials`, `cinematic-camera-direction`, `creative-typography`, `visual-regression-testing`) — 14 total project skills in `.agents/skills/`.
-- **Documentation:** Created/updated `docs/CREATIVE_RESEARCH.md`, `docs/EXPERIENCE_PROPOSAL.md`, `docs/TECHNOLOGY.md`, `docs/DESIGN_SYSTEM.md`, `docs/ANIMATION_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/PERFORMANCE_STRATEGY.md`, `docs/PROGRESS.md`.
+4. **Visual Prototype & Dev-Only `/lab`**
+   - Production hero (`/`): Paper `#EAE8E1`, Carbon `#111111`, Signal `#C4F82A`, `Space Grotesk` + `JetBrains Mono`, oversized `DIGITAL MATTER` display headline, asymmetrical composition, and scroll choreography section.
+   - Dev-only `/lab` (`import.meta.env.DEV`): Interactive comparison of all 9 geometry/material combinations, shader sliders, framing/environment/DPR/tier overrides, and live GPU telemetry.
+
+### Remaining Technical Limitations
+
+- Software SwiftShader in headless Playwright runs `ultra`/`high` transmission/postprocessing at `2–4 FPS` (CPU rasterization); hardware GPU 60 FPS benchmarking in a desktop browser remains to be measured manually.
+- Full 6-section portfolio content is deferred to TASK 004 per execution boundary.

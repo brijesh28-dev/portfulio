@@ -1,25 +1,23 @@
 # Animation & Scroll Specification
 
-## Single Authoritative Scroll State (BUG-006)
+## Single Authoritative Scroll State
 
 - **Authoritative Source:** `scrollMetrics` in `src/animation/scrollState.ts` (`{ progress, velocity, scrollY, limit, source: 'lenis' | 'native' }`).
-- **Zero Per-Frame React Re-renders:** Scroll progress is never stored in Zustand or React state; 3D `useFrame` loops read `scrollMetrics.progress` directly.
-- **Dual-Mode Parity (`SmoothScrollProvider.tsx`):**
-  - **Standard Mode:** Single root `<ReactLenis root options={{ autoRaf: false, lerp: 0.1, smoothWheel: true }}>` driven by `gsap.ticker` (`lagSmoothing(0)`). `useLenis` updates `scrollMetrics` (`source: 'lenis'`) and invokes `ScrollTrigger.update()`.
-  - **Reduced-Motion Mode:** Lenis is bypassed; passive `window` `scroll` and `resize` listeners call `syncNativeScrollMetrics()` (`source: 'native'`) and `ScrollTrigger.update()` so scroll-linked triggers remain consistent.
+- **Dual-Mode Parity (`SmoothScrollProvider.tsx`):** Lenis (`autoRaf: false`) driven by `gsap.ticker` in standard mode; passive native `scroll` + `resize` listeners calling `syncNativeScrollMetrics()` under `prefers-reduced-motion`.
 
-## Animation Engine Ownership Matrix
+## Camera Choreography (`CameraRig.tsx`)
 
-| Engine | Owned Scope | Forbidden Scope |
-| :--- | :--- | :--- |
-| **GSAP + ScrollTrigger** (`@gsap/react`) | Scroll-scrubbed timelines, section reveal choreography via `useGSAP` | Animating elements/properties already owned by `motion/react` |
-| **Motion** (`motion/react`) | Declarative mount/unmount presence, hover/tap UI transitions inside `<MotionConfig reducedMotion="user">` | Scroll-driven 3D scene loops or scroll hijacking |
-| **R3F `useFrame`** | 3D camera, mesh transforms, shader uniforms (`delta <= 0.05s`) | React `setState` calls or direct DOM layout mutations |
-| **Lenis** | Smooth wheel/touch scroll physics synced to `gsap.ticker` | Independent `requestAnimationFrame` loop (`autoRaf` must remain `false`) |
+- **Single Camera Owner:** `CameraRig` reads `scrollMetrics.progress`, `pointerState`, `size.width`, and `experience.cameraFraming` (`hero | closeup | side | top`), smoothing position and target via `THREE.MathUtils.damp` (`delta <= 0.05s`).
+- **Responsive Framing:** Desktop frames the sculpture right of center (`targetX: -0.85`) to balance the left-aligned `DIGITAL MATTER` display headline; mobile (`< 768px`) frames centered above/behind with a Paper backing scrim for legibility.
+- **Reduced Motion:** Snaps immediately to the resting pose and triggers `invalidate()` under `frameloop="demand"`.
 
-## Planned Section-to-Section Choreography (Phase 003+)
+## Sculpture & Pointer Interaction (`LivingMatterSculpture.tsx` + `pointerState.ts`)
 
-- **01 Arrival -> 02 Identity:** Camera pulls back smoothly along `scrollMetrics.progress` while *Living Matter* displacement amplitude dampens and editorial typography enters.
-- **02 Identity -> 03 Exhibition:** Scroll aligns camera to spatial gallery axis; hovering/focusing a project updates shader plane displacement without trapping page scroll.
-- **03 Exhibition -> 04 Capabilities:** Geometry transitions into an orbital node constellation; keyboard tabs sync active node focus.
-- **05 Playground -> 06 Connection:** Interactive demos remain opt-in; footer settles into a calm, low-frequency resting horizon.
+- **Pointer Proximity & Ripples:** Passive `pointermove` / `pointerdown` / `pointerup` listeners update `pointerState` (`-1..1` normalized coordinates, velocity, drag deltas).
+- **Localized Surface Disturbance:** Damped pointer coordinates drive `uPointer` and `uPointerStrength` in `livingMatterDisplace()`, creating localized surface ripples rather than merely spinning the mesh.
+- **Gradual Return to Rest:** When the pointer leaves (`pointerleave`) or drag ends, `dampedStrength` and `dragX/dragY` decay smoothly back to resting idle motion.
+
+## DOM Choreography (`DigitalMatterHeroSection.tsx`)
+
+- `motion/react` handles initial hero entrance inside `<MotionConfig reducedMotion="user">`.
+- `useGSAP` + `ScrollTrigger` (`gsap.matchMedia()`) animates Section `02 / Continuous Space` reveal without touching camera or 3D properties.

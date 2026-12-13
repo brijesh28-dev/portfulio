@@ -9,7 +9,8 @@ import {
   useState,
 } from 'react'
 import { useWebGLSupport } from '@/experience/hooks/useWebGLSupport'
-import { MinimalScene } from '@/experience/MinimalScene'
+import { attachPointerListeners } from '@/experience/input/pointerState'
+import { LivingMatterScene } from '@/experience/LivingMatterScene'
 import { getQualityProfile } from '@/experience/utils/deviceTier'
 import { useAppStore } from '@/state/useAppStore'
 
@@ -48,6 +49,8 @@ class CanvasErrorBoundary extends Component<CanvasErrorBoundaryProps, CanvasErro
 export function SceneCanvas() {
   const webglSupported = useWebGLSupport()
   const qualityTier = useAppStore((state) => state.qualityTier)
+  const qualityOverride = useAppStore((state) => state.experience.qualityOverride)
+  const dprOverride = useAppStore((state) => state.experience.dprOverride)
   const reducedMotion = useAppStore((state) => state.reducedMotion)
   const webglContextLost = useAppStore((state) => state.webglContextLost)
   const webglRecoveryExhausted = useAppStore((state) => state.webglRecoveryExhausted)
@@ -86,7 +89,9 @@ export function SceneCanvas() {
   }, [])
 
   useEffect(() => {
+    const detachPointer = attachPointerListeners()
     return () => {
+      detachPointer()
       listenerCleanupRef.current?.()
       listenerCleanupRef.current = null
       if (recoveryTimerRef.current !== null) {
@@ -96,11 +101,19 @@ export function SceneCanvas() {
     }
   }, [])
 
-  const profile = getQualityProfile(qualityTier)
+  const activeTier = qualityOverride === 'auto' ? qualityTier : qualityOverride
+  const profile = getQualityProfile(activeTier)
+  const resolvedDpr: [number, number] =
+    dprOverride === 'auto' ? profile.dpr : [dprOverride, dprOverride]
   const frameloop =
     isDocumentHidden || webglContextLost ? 'never' : reducedMotion ? 'demand' : 'always'
   const cameraConfig = useMemo(
-    () => ({ position: [0, 0, 4.5] as [number, number, number], fov: 45, near: 0.1, far: 100 }),
+    () => ({
+      position: [0.35, 0.12, 4.7] as [number, number, number],
+      fov: 42,
+      near: 0.1,
+      far: 100,
+    }),
     [],
   )
   const glConfig = useMemo(
@@ -116,7 +129,7 @@ export function SceneCanvas() {
     <div
       data-testid="webgl-fallback"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_50%_35%,rgba(125,211,252,0.12),rgba(7,8,10,1)_68%)]"
+      className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_68%_45%,rgba(196,248,42,0.14),rgba(234,232,225,1)_62%)]"
     />
   )
 
@@ -146,7 +159,7 @@ export function SceneCanvas() {
       >
         <Canvas
           frameloop={frameloop}
-          dpr={profile.dpr}
+          dpr={resolvedDpr}
           camera={cameraConfig}
           gl={glConfig}
           onCreated={({ gl }) => {
@@ -195,7 +208,7 @@ export function SceneCanvas() {
             }
           }}
         >
-          <MinimalScene />
+          <LivingMatterScene />
         </Canvas>
       </CanvasErrorBoundary>
 

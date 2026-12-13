@@ -2,14 +2,15 @@ import { Link } from 'react-router'
 
 export function NotFoundPage() {
   return (
-    <section className="rounded-2xl border border-white/10 bg-neutral-950/75 p-8 backdrop-blur-md">
-      <h1 className="text-2xl font-semibold text-white">Page not found</h1>
-      <p className="mt-2 text-sm text-neutral-300">
-        The requested route does not exist in the foundation shell.
+    <section className="my-16 max-w-xl border border-[#111111]/20 bg-[#EAE8E1]/90 p-8">
+      <p className="font-mono text-xs tracking-widest text-[#111111]/60 uppercase">404 / Error</p>
+      <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#111111]">Page not found</h1>
+      <p className="mt-2 text-sm text-[#111111]/75">
+        The requested route does not exist in the DIGITAL MATTER prototype.
       </p>
       <Link
         to="/"
-        className="mt-6 inline-block rounded-lg border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10"
+        className="mt-6 inline-block border border-[#111111] bg-[#111111] px-4 py-2 font-mono text-xs tracking-wider text-[#EAE8E1] uppercase hover:bg-[#C4F82A] hover:text-[#111111]"
       >
         Return home
       </Link>

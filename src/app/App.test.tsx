@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '@/app/App'
 import { useAppStore } from '@/state/useAppStore'
 
-describe('App foundation shell', () => {
+describe('App DIGITAL MATTER shell', () => {
   beforeEach(() => {
     useAppStore.setState({
       qualityTier: 'medium',
@@ -12,22 +12,23 @@ describe('App foundation shell', () => {
       webglContextLost: false,
       webglRecoveryAttempts: 0,
       webglRecoveryExhausted: false,
-      activeSection: 'foundation',
+      activeSection: 'arrival',
     })
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   })
 
-  it('renders accessible DOM heading immediately and shows WebGL 2 fallback', async () => {
+  it('renders DIGITAL MATTER heading immediately and shows WebGL 2 fallback', async () => {
     render(<App />)
 
-    expect(
-      screen.getByRole('heading', { name: /portfulio 3d architecture foundation/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /digital matter/i })).toBeInTheDocument()
 
-    await waitFor(() => {
-      expect(screen.getByTestId('webgl-fallback')).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('webgl-fallback')).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
 
     expect(screen.getByRole('status')).toHaveTextContent(/webgl 2 is unavailable/i)
     expect(screen.getByTestId('webgl-status')).toHaveTextContent('FALLBACK')

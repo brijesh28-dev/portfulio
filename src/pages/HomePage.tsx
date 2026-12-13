@@ -1,5 +1,5 @@
-import { FoundationOverviewSection } from '@/sections/FoundationOverviewSection'
+import { DigitalMatterHeroSection } from '@/sections/DigitalMatterHeroSection'
 
 export function HomePage() {
-  return <FoundationOverviewSection />
+  return <DigitalMatterHeroSection />
 }
