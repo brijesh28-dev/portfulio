@@ -1,13 +1,15 @@
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
-export type SculptureVariation = 'loop' | 'ribbon' | 'cellular'
-export type MaterialMode = 'glass' | 'metal' | 'hybrid'
+export type SculptureVariation = 'loop-a' | 'loop-b' | 'loop-c'
+export type MaterialMode = 'hybrid' | 'glass' | 'metal'
+export type HeroLayout = 'layout-a' | 'layout-b' | 'layout-c'
 export type CameraFraming = 'hero' | 'closeup' | 'side' | 'top'
-export type EnvironmentPreset = 'studio' | 'editorial' | 'high-contrast'
+export type EnvironmentPreset = 'editorial' | 'studio' | 'high-contrast'
 
 export interface ExperienceConfig {
   variation: SculptureVariation
   materialMode: MaterialMode
+  heroLayout: HeroLayout
   deformationStrength: number
   animationSpeed: number
   pointerInfluence: number
@@ -19,14 +21,15 @@ export interface ExperienceConfig {
 }
 
 export const DEFAULT_EXPERIENCE_CONFIG: ExperienceConfig = {
-  variation: 'loop',
+  variation: 'loop-a',
   materialMode: 'hybrid',
-  deformationStrength: 0.22,
-  animationSpeed: 0.65,
-  pointerInfluence: 0.38,
+  heroLayout: 'layout-a',
+  deformationStrength: 0.16,
+  animationSpeed: 0.45,
+  pointerInfluence: 0.32,
   cameraFraming: 'hero',
   environmentPreset: 'editorial',
-  environmentIntensity: 1.15,
+  environmentIntensity: 1.1,
   qualityOverride: 'auto',
   dprOverride: 'auto',
 }
@@ -35,20 +38,22 @@ export const VARIATION_META: Record<
   SculptureVariation,
   { label: string; code: string; description: string }
 > = {
-  loop: {
-    label: 'Twisted Organic Loop',
-    code: 'VAR-A',
-    description: 'Closed parametric trefoil-elliptical loop with modulated hollow silhouette.',
+  'loop-a': {
+    label: 'Möbius Loop',
+    code: 'LOOP-A',
+    description: 'Continuous Möbius-inspired elliptical band with smooth half-twist curvature.',
   },
-  ribbon: {
-    label: 'Folded Fluid Ribbon',
-    code: 'VAR-B',
-    description: 'Asymmetric figure-8 folded ribbon with interconnected sweeping surfaces.',
+  'loop-b': {
+    label: 'Asymmetric Tension',
+    code: 'LOOP-B',
+    description:
+      'Twisted sculptural loop with deliberate thickness modulation and asymmetric tension.',
   },
-  cellular: {
-    label: 'Organic Cellular Form',
-    code: 'VAR-C',
-    description: 'Harmonic multi-lobed shell with smooth inward cavities and flowing ridges.',
+  'loop-c': {
+    label: 'Organic Branching',
+    code: 'LOOP-C',
+    description:
+      'Fluid primary loop bridged by a secondary organic arch with clean negative space.',
   },
 }
 
@@ -56,20 +61,41 @@ export const MATERIAL_META: Record<
   MaterialMode,
   { label: string; code: string; description: string }
 > = {
+  hybrid: {
+    label: 'Obsidian-Titanium',
+    code: 'MAT-01',
+    description: 'Primary obsidian-titanium hybrid with broad studio strip reflections.',
+  },
   glass: {
     label: 'Optical Glass',
-    code: 'MAT-01',
-    description:
-      'Refractive transmission with controlled chromatic dispersion (Fresnel fallback on medium/low).',
+    code: 'MAT-02',
+    description: 'Clear optical glass with controlled chromatic dispersion and clean refraction.',
   },
   metal: {
-    label: 'Polished Liquid Metal',
-    code: 'MAT-02',
-    description: 'High-reflectance liquid chrome-titanium surface driven by studio PMREM.',
-  },
-  hybrid: {
-    label: 'Hybrid Translucent',
+    label: 'Liquid Titanium',
     code: 'MAT-03',
-    description: 'Semi-translucent dark obsidian-titanium body with metallic edge sheen.',
+    description: 'Polished liquid titanium metallic surface for studio reflection comparison.',
+  },
+}
+
+export const HERO_LAYOUT_META: Record<
+  HeroLayout,
+  { label: string; code: string; description: string }
+> = {
+  'layout-a': {
+    label: 'Editorial Exhibition',
+    code: 'LAY-A',
+    description: 'Oversized typography integrated with the sculpture on an asymmetrical grid.',
+  },
+  'layout-b': {
+    label: 'Immersive Canvas',
+    code: 'LAY-B',
+    description: 'Dominant central sculpture with typography distributed around viewport edges.',
+  },
+  'layout-c': {
+    label: 'Spatial Typography',
+    code: 'LAY-C',
+    description:
+      'Monumental background display typography layered behind the translucent sculpture.',
   },
 }

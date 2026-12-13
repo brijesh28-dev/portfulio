@@ -14,6 +14,8 @@ import {
   getFresnelPalette,
 } from '@/shaders/matter/fresnelFallback.glsl'
 
+const PAPER_BG_COLOR = new THREE.Color('#eae8e1')
+
 export interface LivingMatterMaterialProps {
   mode: MaterialMode
   tier: QualityTier
@@ -83,17 +85,18 @@ export function LivingMatterMaterial({ mode, tier, uniformsRef }: LivingMatterMa
     return (
       <MeshTransmissionMaterial
         ref={transmissionRef as never}
-        transmission={0.96}
-        thickness={0.85}
-        roughness={0.06}
-        ior={1.48}
-        chromaticAberration={tier === 'ultra' ? 0.1 : 0.06}
-        anisotropicBlur={0.12}
+        transmission={0.98}
+        thickness={0.62}
+        roughness={0.03}
+        ior={1.45}
+        chromaticAberration={tier === 'ultra' ? 0.045 : 0.03}
+        anisotropicBlur={0.05}
         resolution={tier === 'ultra' ? 512 : 256}
         samples={tier === 'ultra' ? 6 : 4}
-        color="#f3f2ed"
-        attenuationColor="#dce8d5"
-        attenuationDistance={2.8}
+        color="#faf9f5"
+        attenuationColor="#f2f1ec"
+        attenuationDistance={5.0}
+        background={PAPER_BG_COLOR}
       />
     )
   }
@@ -102,31 +105,28 @@ export function LivingMatterMaterial({ mode, tier, uniformsRef }: LivingMatterMa
     return (
       <meshPhysicalMaterial
         ref={physicalRef}
-        color="#c6c9cf"
+        color="#cfd3da"
         metalness={0.98}
-        roughness={0.09}
-        clearcoat={0.75}
-        clearcoatRoughness={0.1}
-        envMapIntensity={1.45}
+        roughness={0.07}
+        clearcoat={0.65}
+        clearcoatRoughness={0.06}
+        envMapIntensity={1.6}
       />
     )
   }
 
-  // Hybrid translucent with subtle metallic sheen
+  // Primary: Premium Obsidian-Titanium Hybrid
   return (
     <meshPhysicalMaterial
       ref={physicalRef}
-      color="#202226"
-      metalness={0.42}
-      roughness={0.16}
-      transmission={tier === 'ultra' || tier === 'high' ? 0.42 : 0.0}
-      thickness={0.55}
-      ior={1.38}
-      iridescence={0.55}
-      iridescenceIOR={1.32}
-      clearcoat={0.65}
-      clearcoatRoughness={0.15}
-      envMapIntensity={1.35}
+      color="#1b1c20"
+      metalness={0.68}
+      roughness={0.14}
+      iridescence={0.28}
+      iridescenceIOR={1.38}
+      clearcoat={0.85}
+      clearcoatRoughness={0.08}
+      envMapIntensity={1.65}
     />
   )
 }

@@ -5,52 +5,70 @@ export function LightingRig() {
   const preset = useAppStore((state) => state.experience.environmentPreset)
   const intensity = useAppStore((state) => state.experience.environmentIntensity)
 
-  const keyIntensity = preset === 'high-contrast' ? 2.4 : preset === 'studio' ? 1.8 : 1.5
-  const fillIntensity = preset === 'high-contrast' ? 0.45 : 0.9
+  const keyIntensity = preset === 'high-contrast' ? 2.2 : preset === 'studio' ? 1.85 : 1.6
+  const fillIntensity = preset === 'high-contrast' ? 0.55 : 0.95
 
   return (
     <>
-      <ambientLight intensity={0.45 * intensity} color="#eae8e1" />
-      <directionalLight position={[4, 5, 4]} intensity={keyIntensity * intensity} color="#ffffff" />
+      <ambientLight intensity={0.42 * intensity} color="#eae8e1" />
+      <directionalLight position={[5, 6, 5]} intensity={keyIntensity * intensity} color="#ffffff" />
       <directionalLight
-        position={[-4, -2, 3]}
+        position={[-5, 1, 4]}
         intensity={fillIntensity * intensity}
-        color="#d6d9df"
+        color="#dbe0e8"
       />
-      <directionalLight position={[0, 3, -4]} intensity={1.1 * intensity} color="#c4f82a" />
+      <directionalLight position={[0, -4, 3]} intensity={0.55 * intensity} color="#eae8e1" />
+      <directionalLight
+        position={[-2, 4, -5]}
+        intensity={(preset === 'editorial' ? 0.25 : 0.12) * intensity}
+        color="#c4f82a"
+      />
 
-      <Environment resolution={128} frames={1} environmentIntensity={intensity}>
+      <Environment resolution={256} frames={1} environmentIntensity={intensity}>
+        {/* Broad overhead studio softbox strip */}
         <Lightformer
           form="rect"
-          intensity={preset === 'high-contrast' ? 4.2 : 2.8}
+          intensity={preset === 'high-contrast' ? 3.8 : 2.9}
           color="#ffffff"
-          position={[4, 3, 4]}
-          scale={[6, 4, 1]}
-          target={[0, 0, 0]}
+          position={[0, 5, 2]}
+          rotation={[Math.PI / 2.6, 0, 0]}
+          scale={[14, 2.2, 1]}
         />
+        {/* Vertical key strip right */}
         <Lightformer
           form="rect"
-          intensity={1.6}
-          color="#eae8e1"
-          position={[-5, 2, 2]}
-          scale={[5, 5, 1]}
+          intensity={preset === 'high-contrast' ? 3.4 : 2.5}
+          color="#f7f6f2"
+          position={[5, 1, 3]}
+          scale={[2.2, 10, 1]}
           target={[0, 0, 0]}
         />
-        <Lightformer
-          form="ring"
-          intensity={preset === 'high-contrast' ? 2.4 : 1.3}
-          color="#c4f82a"
-          position={[0, 4, -5]}
-          scale={4}
-          target={[0, 0, 0]}
-        />
+        {/* Broad cool-titanium fill strip left */}
         <Lightformer
           form="rect"
-          intensity={0.9}
+          intensity={1.7}
+          color="#d8dee8"
+          position={[-6, 1.5, 2]}
+          scale={[3.5, 9, 1]}
+          target={[0, 0, 0]}
+        />
+        {/* Subtle rear horizon strip for glass rim clarity */}
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          color="#ffffff"
+          position={[0, -1, -6]}
+          scale={[12, 2.0, 1]}
+          target={[0, 0, 0]}
+        />
+        {/* Negative-fill Carbon floor for obsidian contrast */}
+        <Lightformer
+          form="rect"
+          intensity={0.45}
           color="#111111"
-          position={[0, -4, 0]}
+          position={[0, -5, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={[10, 10, 1]}
+          scale={[14, 14, 1]}
         />
       </Environment>
     </>

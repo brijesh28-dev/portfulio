@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   type CameraFraming,
   type EnvironmentPreset,
+  HERO_LAYOUT_META,
+  type HeroLayout,
   MATERIAL_META,
   type MaterialMode,
   type SculptureVariation,
@@ -11,8 +13,9 @@ import type { QualityTier } from '@/experience/utils/deviceTier'
 import { telemetrySnapshot, type TelemetrySnapshot } from '@/experience/utils/telemetry'
 import { useAppStore } from '@/state/useAppStore'
 
-const VARIATIONS: SculptureVariation[] = ['loop', 'ribbon', 'cellular']
-const MATERIALS: MaterialMode[] = ['glass', 'metal', 'hybrid']
+const VARIATIONS: SculptureVariation[] = ['loop-a', 'loop-b', 'loop-c']
+const MATERIALS: MaterialMode[] = ['hybrid', 'glass', 'metal']
+const LAYOUTS: HeroLayout[] = ['layout-a', 'layout-b', 'layout-c']
 const FRAMINGS: CameraFraming[] = ['hero', 'closeup', 'side', 'top']
 const ENVIRONMENTS: EnvironmentPreset[] = ['editorial', 'studio', 'high-contrast']
 const TIERS: Array<QualityTier | 'auto'> = ['auto', 'ultra', 'high', 'medium', 'low']
@@ -38,7 +41,7 @@ export function LabPage() {
     >
       <div
         data-sculpture-ignore="true"
-        className="pointer-events-auto border border-[#111111] bg-[#EAE8E1]/92 p-5 md:col-span-5"
+        className="pointer-events-auto border border-[#111111] bg-[#EAE8E1]/94 p-5 md:col-span-5"
       >
         <div className="flex items-center justify-between border-b border-[#111111]/15 pb-3">
           <div>
@@ -46,7 +49,7 @@ export function LabPage() {
               DEV-ONLY / EXPERIENCE LAB
             </p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-[#111111]">
-              Living Matter Matrix
+              Signature Loop &amp; Hero Matrix
             </h1>
           </div>
           <button
@@ -64,9 +67,9 @@ export function LabPage() {
           className="mt-4 grid grid-cols-3 gap-2 border border-[#111111]/20 bg-[#111111] p-3 font-mono text-[11px] text-[#EAE8E1]"
         >
           <div>
-            <dt className="text-[#96999F]">FPS / MS</dt>
+            <dt className="text-[#96999F]">FPS / P50 / P95</dt>
             <dd className="mt-0.5 text-[#C4F82A]">
-              {telemetry.fps} / {telemetry.frameTimeMs}ms
+              {telemetry.fps} / {telemetry.p50FrameTimeMs} / {telemetry.p95FrameTimeMs}ms
             </dd>
           </div>
           <div>
@@ -76,17 +79,18 @@ export function LabPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-[#96999F]">TIER / DPR</dt>
+            <dt className="text-[#96999F]">TIER / DPR / MEM</dt>
             <dd className="mt-0.5 uppercase">
               {telemetry.tier} / {telemetry.dpr}
+              {telemetry.jsHeapUsedMB !== null ? ` / ${telemetry.jsHeapUsedMB}M` : ''}
             </dd>
           </div>
         </dl>
 
-        {/* Geometry Variations */}
-        <div className="mt-5">
+        {/* Loop Geometry Variations */}
+        <div className="mt-4">
           <p className="font-mono text-[11px] font-medium tracking-wider text-[#111111] uppercase">
-            Geometry Variation
+            Refined Loop Variation
           </p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {VARIATIONS.map((v) => {
@@ -104,7 +108,9 @@ export function LabPage() {
                   }`}
                 >
                   <div>{VARIATION_META[v].code}</div>
-                  <div className="mt-0.5 truncate text-[10px] opacity-80">{v}</div>
+                  <div className="mt-0.5 truncate text-[10px] opacity-80">
+                    {VARIATION_META[v].label}
+                  </div>
                 </button>
               )
             })}
@@ -132,7 +138,39 @@ export function LabPage() {
                   }`}
                 >
                   <div>{MATERIAL_META[m].code}</div>
-                  <div className="mt-0.5 truncate text-[10px] opacity-80">{m}</div>
+                  <div className="mt-0.5 truncate text-[10px] opacity-80">
+                    {MATERIAL_META[m].label}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Hero Composition Layouts */}
+        <div className="mt-4">
+          <p className="font-mono text-[11px] font-medium tracking-wider text-[#111111] uppercase">
+            Hero Composition (Preview on /)
+          </p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {LAYOUTS.map((l) => {
+              const active = experience.heroLayout === l
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  data-testid={`lab-layout-${l}`}
+                  onClick={() => setExperienceConfig({ heroLayout: l })}
+                  className={`border px-2 py-2 text-left font-mono text-[11px] uppercase transition-colors ${
+                    active
+                      ? 'border-[#111111] bg-[#C4F82A] font-medium text-[#111111]'
+                      : 'border-[#111111]/25 bg-white/60 text-[#111111] hover:border-[#111111]'
+                  }`}
+                >
+                  <div>{HERO_LAYOUT_META[l].code}</div>
+                  <div className="mt-0.5 truncate text-[10px] opacity-80">
+                    {HERO_LAYOUT_META[l].label}
+                  </div>
                 </button>
               )
             })}
@@ -140,7 +178,7 @@ export function LabPage() {
         </div>
 
         {/* Sliders */}
-        <div className="mt-5 space-y-3 font-mono text-[11px]">
+        <div className="mt-4 space-y-2.5 font-mono text-[11px]">
           <label className="block">
             <div className="flex justify-between">
               <span>DEFORMATION STRENGTH</span>
@@ -149,7 +187,7 @@ export function LabPage() {
             <input
               type="range"
               min={0}
-              max={0.5}
+              max={0.4}
               step={0.01}
               value={experience.deformationStrength}
               onChange={(e) => setExperienceConfig({ deformationStrength: Number(e.target.value) })}
@@ -165,7 +203,7 @@ export function LabPage() {
             <input
               type="range"
               min={0}
-              max={2}
+              max={1.5}
               step={0.05}
               value={experience.animationSpeed}
               onChange={(e) => setExperienceConfig({ animationSpeed: Number(e.target.value) })}

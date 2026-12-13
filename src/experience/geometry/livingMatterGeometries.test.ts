@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { SculptureVariation } from '@/experience/config/sceneConfig'
 import { createLivingMatterGeometry } from '@/experience/geometry/livingMatterGeometries'
 
-const VARIATIONS: SculptureVariation[] = ['loop', 'ribbon', 'cellular']
+const VARIATIONS: SculptureVariation[] = ['loop-a', 'loop-b', 'loop-c']
 
-describe('livingMatterGeometries', () => {
+describe('livingMatterGeometries (Refined Loop Variations)', () => {
   it.each(VARIATIONS)('generates valid %s geometry with normals and zero NaNs', (variation) => {
     const geo = createLivingMatterGeometry(variation, 'medium')
     const pos = geo.getAttribute('position')
@@ -12,7 +12,7 @@ describe('livingMatterGeometries', () => {
 
     expect(pos).toBeDefined()
     expect(norm).toBeDefined()
-    expect(pos.count).toBeGreaterThan(100)
+    expect(pos.count).toBeGreaterThan(500)
     expect(norm.count).toBe(pos.count)
 
     for (let i = 0; i < pos.count; i += 1) {

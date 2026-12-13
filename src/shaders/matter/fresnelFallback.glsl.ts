@@ -32,11 +32,11 @@ export function getFresnelPalette(mode: MaterialMode): {
 } {
   switch (mode) {
     case 'glass':
-      return { base: '#d9ddd6', rim: '#ffffff', specularPower: 4.0, alpha: 0.72 }
+      return { base: '#e4e2db', rim: '#ffffff', specularPower: 4.5, alpha: 0.65 }
     case 'metal':
-      return { base: '#1e2024', rim: '#eae8e1', specularPower: 6.0, alpha: 1.0 }
+      return { base: '#2c2f36', rim: '#f5f4f0', specularPower: 5.5, alpha: 1.0 }
     case 'hybrid':
-      return { base: '#181a1d', rim: '#c4f82a', specularPower: 3.5, alpha: 0.92 }
+      return { base: '#1a1b1f', rim: '#d8d6cf', specularPower: 3.8, alpha: 0.95 }
   }
 }
 

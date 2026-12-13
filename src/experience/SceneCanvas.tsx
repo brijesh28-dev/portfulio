@@ -120,7 +120,7 @@ export function SceneCanvas() {
     () => ({
       antialias: true,
       powerPreference: 'high-performance' as const,
-      alpha: false,
+      alpha: true,
     }),
     [],
   )
@@ -129,7 +129,7 @@ export function SceneCanvas() {
     <div
       data-testid="webgl-fallback"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_68%_45%,rgba(196,248,42,0.14),rgba(234,232,225,1)_62%)]"
+      className="pointer-events-none fixed inset-0 z-10 bg-[radial-gradient(circle_at_68%_45%,rgba(196,248,42,0.12),rgba(234,232,225,1)_62%)]"
     />
   )
 
@@ -142,7 +142,7 @@ export function SceneCanvas() {
       data-testid="scene-canvas-layer"
       data-webgl-ready={webglReady ? 'true' : 'false'}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0"
+      className="pointer-events-none fixed inset-0 z-10"
     >
       <CanvasErrorBoundary
         key={canvasKey}

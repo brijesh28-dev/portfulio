@@ -12,7 +12,7 @@ export interface LivingMatterUniforms {
 export function createLivingMatterUniforms(): LivingMatterUniforms {
   return {
     uTime: { value: 0 },
-    uDeformStrength: { value: 0.22 },
+    uDeformStrength: { value: 0.16 },
     uPointer: { value: new THREE.Vector3(0, 0, 1) },
     uPointerStrength: { value: 0 },
     uMotionScale: { value: 1 },
@@ -88,14 +88,15 @@ float snoise(vec3 v) {
   return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
+// Low-frequency coherent large-scale undulation + smooth localized pointer wave
 vec3 livingMatterDisplace(vec3 pos, vec3 nrm, float t, float strength, vec3 ptrLocal, float ptrStrength) {
-  float n1 = snoise(pos * 1.15 + vec3(t * 0.45, t * 0.32, -t * 0.25));
-  float n2 = snoise(pos * 2.35 - vec3(t * 0.28, -t * 0.4, t * 0.35)) * 0.42;
-  float field = (n1 + n2) * strength;
+  float macroWave = snoise(pos * 0.58 + vec3(t * 0.35, t * 0.24, -t * 0.2));
+  float flowWave = sin(pos.x * 1.35 + pos.y * 1.1 - t * 0.85) * 0.25;
+  float field = (macroWave * 0.85 + flowWave) * strength;
 
   float dist = distance(pos, ptrLocal);
-  float ripple = exp(-dist * 2.1) * sin(dist * 6.5 - t * 4.0) * ptrStrength * 0.42;
-  float push = exp(-dist * 2.2) * ptrStrength * 0.22;
+  float ripple = exp(-dist * 1.85) * sin(dist * 4.5 - t * 3.2) * ptrStrength * 0.34;
+  float push = exp(-dist * 1.9) * ptrStrength * 0.18;
 
   return pos + nrm * (field + ripple + push);
 }
@@ -161,7 +162,7 @@ export function applyLivingMatterDisplacement(
 
         vec3 lmTangent1 = normalize(abs(lmBaseNrm.y) < 0.99 ? cross(lmBaseNrm, vec3(0.0, 1.0, 0.0)) : cross(lmBaseNrm, vec3(1.0, 0.0, 0.0)));
         vec3 lmTangent2 = normalize(cross(lmBaseNrm, lmTangent1));
-        float lmEps = 0.035;
+        float lmEps = 0.05;
         vec3 lmP1 = livingMatterDisplace(lmBasePos + lmTangent1 * lmEps, lmBaseNrm, lmTime, uDeformStrength, uPointer, uPointerStrength);
         vec3 lmP2 = livingMatterDisplace(lmBasePos + lmTangent2 * lmEps, lmBaseNrm, lmTime, uDeformStrength, uPointer, uPointerStrength);
         objectNormal = normalize(cross(lmP1 - lmDisplaced, lmP2 - lmDisplaced));

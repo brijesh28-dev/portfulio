@@ -66,7 +66,7 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     expect(headerDiag?.uPointerStrength ?? 0).toBeLessThan(0.05)
 
     // BUG-010 & BUG-011: Pointer inside sculpture zone drives surface disturbance
-    const zoneBox = await page.locator('[data-sculpture-zone="true"]').boundingBox()
+    const zoneBox = await page.locator('[data-sculpture-zone="true"]:visible').boundingBox()
     expect(zoneBox).not.toBeNull()
     const targetX = zoneBox!.x + zoneBox!.width * 0.5
     const targetY = zoneBox!.y + zoneBox!.height * 0.5
@@ -101,23 +101,25 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     expect(pageErrors).toEqual([])
   })
 
-  test('supports desktop 1920x1080, mobile 390x844, keyboard navigation, and reduced motion', async ({
+  test('supports 360px, 390px, 430px, tablet 768px, desktop 1920px, keyboard navigation, and reduced motion', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    const mobileOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    )
-    expect(mobileOverflow).toBe(true)
-
-    await page.setViewportSize({ width: 1920, height: 1080 })
-    const desktopOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    )
-    expect(desktopOverflow).toBe(true)
+    for (const vp of [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 430, height: 932 },
+      { width: 768, height: 1024 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(vp)
+      const noOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      )
+      expect(noOverflow).toBe(true)
+    }
 
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: /skip to content/i })).toBeFocused()

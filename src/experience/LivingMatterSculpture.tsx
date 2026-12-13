@@ -17,7 +17,6 @@ export function LivingMatterSculpture() {
   const dampedStrength = useRef(0)
   const uniformsRef = useRef<LivingMatterUniforms>(createLivingMatterUniforms())
 
-  // Pre-allocated raycasting & world-to-local scratch objects (zero per-frame GC)
   const raycaster = useRef(new THREE.Raycaster())
   const ndc = useRef(new THREE.Vector2())
   const fallbackPlane = useRef(new THREE.Plane())
@@ -42,10 +41,14 @@ export function LivingMatterSculpture() {
       ? Math.round(geometry.index.count / 3)
       : Math.round((geometry.attributes.position?.count ?? 0) / 3)
     telemetrySnapshot.triangles = triCount
+    telemetrySnapshot.drawCalls =
+      experience.materialMode === 'glass' && (activeTier === 'high' || activeTier === 'ultra')
+        ? 2
+        : 1
     return () => {
       geometry.dispose()
     }
-  }, [geometry])
+  }, [geometry, experience.materialMode, activeTier])
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
@@ -69,8 +72,6 @@ export function LivingMatterSculpture() {
       ndc.current.set(pointerState.x, pointerState.y)
       raycaster.current.setFromCamera(ndc.current, state.camera)
 
-      // Note: Three.js raycasts against the undeformed base BufferGeometry;
-      // GPU vertex displacement shifts the visual surface around this resting hit.
       const hits = raycaster.current.intersectObject(meshRef.current, false)
       if (hits.length > 0 && hits[0]) {
         meshRef.current.worldToLocal(localHit.current.copy(hits[0].point))
@@ -136,25 +137,26 @@ export function LivingMatterSculpture() {
     ]
 
     if (meshRef.current) {
-      const targetRotY = pointerState.dragX * 0.9 + uniforms.uTime.value * 0.18
-      const targetRotX = -pointerState.dragY * 0.55 + Math.sin(uniforms.uTime.value * 0.35) * 0.12
+      // Calm, organic breathing sway + physical drag torque
+      const targetRotY = pointerState.dragX * 0.95 + Math.sin(uniforms.uTime.value * 0.25) * 0.22
+      const targetRotX = -pointerState.dragY * 0.6 + Math.cos(uniforms.uTime.value * 0.2) * 0.1
       meshRef.current.rotation.y = THREE.MathUtils.damp(
         meshRef.current.rotation.y,
         targetRotY,
-        4,
+        4.2,
         delta,
       )
       meshRef.current.rotation.x = THREE.MathUtils.damp(
         meshRef.current.rotation.x,
         targetRotX,
-        4,
+        4.2,
         delta,
       )
     }
 
     if (!pointerState.isDown) {
-      pointerState.dragX = THREE.MathUtils.damp(pointerState.dragX, 0, 2.2, delta)
-      pointerState.dragY = THREE.MathUtils.damp(pointerState.dragY, 0, 2.2, delta)
+      pointerState.dragX = THREE.MathUtils.damp(pointerState.dragX, 0, 2.4, delta)
+      pointerState.dragY = THREE.MathUtils.damp(pointerState.dragY, 0, 2.4, delta)
     }
   })
 

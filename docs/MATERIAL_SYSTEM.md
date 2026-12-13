@@ -1,21 +1,16 @@
-# Physical Material System
+# Physical Material System (TASK 004)
 
-Implemented in `src/experience/materials/LivingMatterMaterial.tsx` and `src/shaders/matter/fresnelFallback.glsl.ts`.
+Implemented in `src/experience/materials/LivingMatterMaterial.tsx` and `src/experience/LightingRig.tsx`.
 
 ---
 
 ## 1. Material Modes
 
-| Code | Mode | `ultra` / `high` Implementation | `medium` / `low` Implementation |
-| :--- | :--- | :--- | :--- |
-| **MAT-01 (`glass`)** | Optical Glass | Drei `MeshTransmissionMaterial` (`transmission: 0.96`, `thickness: 0.85`, `ior: 1.48`, `chromaticAberration: 0.1 / 0.06`, `resolution: 512 / 256`, `samples: 6 / 4`). | Single-pass custom GLSL Fresnel shader (`fresnelFallback.glsl.ts`) providing a clean translucent rim look without claiming multi-pass refraction. |
-| **MAT-02 (`metal`)** | Polished Liquid Metal | `MeshPhysicalMaterial` (`metalness: 0.98`, `roughness: 0.09`, `clearcoat: 0.75`, `envMapIntensity: 1.45`) with chained `onBeforeCompile` Simplex deformation. | Same `MeshPhysicalMaterial` on `medium`; single-pass liquid-chrome Fresnel shader on `low`. |
-| **MAT-03 (`hybrid`)** | Hybrid Translucent | `MeshPhysicalMaterial` (`#202226`, `metalness: 0.42`, `roughness: 0.16`, `transmission: 0.42`, `iridescence: 0.55`, `clearcoat: 0.65`). | `transmission: 0` on `medium`; single-pass Carbon + Signal Fresnel shader on `low`. |
+- **Primary — Obsidian-Titanium Hybrid (`hybrid`):** `MeshPhysicalMaterial` (`#1b1c20`, `metalness: 0.68`, `roughness: 0.14`, `clearcoat: 0.85`, `clearcoatRoughness: 0.08`, `iridescence: 0.28`, `envMapIntensity: 1.65`) catching broad studio strip reflections without looking like black plastic.
+- **Secondary — Clear Optical Glass (`glass`):** Drei `MeshTransmissionMaterial` (`transmission: 0.98`, `thickness: 0.62`, `roughness: 0.03`, `ior: 1.45`, `chromaticAberration: 0.03 / 0.045`, `attenuationDistance: 5.0`, `background: #eae8e1`) on `high`/`ultra`; single-pass Fresnel fallback on `medium`/`low`.
+- **Lab Comparison — Liquid Titanium (`metal`):** `MeshPhysicalMaterial` (`#cfd3da`, `metalness: 0.98`, `roughness: 0.07`, `clearcoat: 0.65`).
 
----
+## 2. Broad Studio Strip Lighting (`LightingRig.tsx`)
 
-## 2. Studio PMREM & Lighting (`LightingRig.tsx`)
-
-- **Zero External HDR Fetches:** Uses `<Environment resolution={128} frames={1}>` with procedural `<Lightformer>` panels (`#FFFFFF` key rect, `#EAE8E1` fill rect, `#C4F82A` Signal rim ring, `#111111` ground bounce).
-- **Presets:** Supports `editorial` (default), `studio`, and `high-contrast` in the dev-only `/lab` route.
-- **Shader Chaining Safety:** `applyLivingMatterDisplacement()` uses a `WeakSet<THREE.Material>` and source-guard check so React 19 `StrictMode` double-invocation never injects duplicate GLSL uniforms or functions.
+- Procedural `<Environment resolution={256} frames={1}>` with wide overhead softbox strip, vertical right key strip, cool-titanium left fill strip, rear glass-rim strip, and Carbon `#111111` negative-fill floor.
+- Signal `#C4F82A` directional rim reduced to `0.12–0.25` so Signal remains a subtle editorial UI accent rather than dominating reflections.

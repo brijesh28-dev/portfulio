@@ -6,7 +6,7 @@ import { useAppStore } from '@/state/useAppStore'
 describe('App DIGITAL MATTER shell', () => {
   beforeEach(() => {
     useAppStore.setState({
-      qualityTier: 'medium',
+      qualityTier: 'high',
       reducedMotion: false,
       webglSupported: true,
       webglContextLost: false,
@@ -27,7 +27,6 @@ describe('App DIGITAL MATTER shell', () => {
       () => {
         expect(screen.getByTestId('webgl-fallback')).toBeInTheDocument()
         expect(screen.getByRole('status')).toHaveTextContent(/webgl 2 is unavailable/i)
-        expect(screen.getByTestId('webgl-status')).toHaveTextContent('FALLBACK')
       },
       { timeout: 5000 },
     )

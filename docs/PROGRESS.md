@@ -1,22 +1,19 @@
 # Project Progress
 
-## TASK 003 — Final Review Addendum Resolution
+## TASK 004 — Signature Hero & Premium Art Direction
 
-**Status:** Hardened & visually verified (awaiting architect final visual selection for TASK 004)  
+**Status:** Complete (awaiting architect visual & technical approval before TASK 005)  
 **Branch:** `main`  
+**Commit Message:** `feat: refine signature sculpture and premium hero art direction`
 
-### BUG-007 through BUG-012 Resolution Matrix
+### Completed Deliverables
 
-| ID | Root Cause | Changed Files | Implementation Summary | Test Evidence |
-| :--- | :--- | :--- | :--- | :--- |
-| **BUG-007** | `applyLivingMatterDisplacement()` overwrote `material.customProgramCacheKey`. | `src/shaders/common/simplex3d.glsl.ts`, `src/shaders/common/simplex3d.test.ts` | Preserved and composed original `customProgramCacheKey()` (`baseKey\|living-matter-${suffix}`) alongside `WeakSet` idempotency guard. | Vitest `simplex3d.test.ts` (`2/2` passed). |
-| **BUG-008** | Global `window` pointer listeners fired over nav links, buttons, and UI controls. | `src/experience/input/pointerState.ts`, `src/sections/DigitalMatterHeroSection.tsx`, `src/pages/LabPage.tsx`, `src/experience/input/pointerState.test.ts` | Restricted disturbance/drag to `[data-sculpture-zone="true"]` and ignored interactive controls (`header`, `footer`, `a`, `button`, `input`, `select`, `[data-sculpture-ignore="true"]`). | Vitest `pointerState.test.ts` + Playwright header isolation check (`uPointerStrength < 0.05` on header). |
-| **BUG-009** | Missing `pointercancel` and `window` `blur` cleanup left stale `isDown`/drag states. | `src/experience/input/pointerState.ts`, `src/experience/input/pointerState.test.ts` | Added `resetPointerState()` on `pointercancel`, `blur`, `pointerleave`, and listener detach. | Vitest `pointerState.test.ts` (`2/2` passed). |
-| **BUG-010** | Approximate `vec2` screen-to-object mapping instead of raycasted local surface hit. | `src/experience/LivingMatterSculpture.tsx`, `src/shaders/common/simplex3d.glsl.ts` | Added pre-allocated `THREE.Raycaster` + `worldToLocal()` hit conversion (`uPointer` `vec3`) with camera-facing plane fallback at `0.35` strength. | Playwright `uPointerStrength > 0.05` & `uPointer3D` tracking on hardware Chrome (`[0.88, 0.412, 0.302]`). |
-| **BUG-011** | Playwright checked pointer movement without asserting deformation or camera movement. | `tests/e2e/foundation.spec.ts`, `src/experience/LivingMatterScene.tsx`, `src/experience/utils/telemetry.ts` | Exposed read-only `__PORTFULIO_DIAGNOSTICS__` in dev/webdriver and asserted `uPointerStrength`, `cameraPosition` change on scroll, WebGL-unavailable fallback, hidden-tab pause, and touch tap. | Playwright `6/6` tests passed (`18.9s`). |
-| **BUG-012** | Context recovery test checked canvas visibility, not active post-recovery rendering. | `tests/e2e/foundation.spec.ts`, `src/experience/utils/telemetry.ts` | Asserted `renderCount` advances after `restoreContext()` in `WEBGL_lose_context` test. | Playwright `preserves canvas and verifies active frame rendering after WebGL context recovery` passed. |
+1. **Three Refined Loop Sculptures (`src/experience/geometry/livingMatterGeometries.ts`):** `loop-a` (Möbius), `loop-b` (Asymmetric Tension), `loop-c` (Organic Branching) with reduced high-frequency noise and coherent large-scale deformation.
+2. **Refined Materials & Studio Lighting:** Primary Obsidian-Titanium hybrid + Secondary Clear Optical Glass illuminated by broad studio strip-light `<Lightformer>` panels with minimal Signal rim accent.
+3. **Three Hero Compositions (`src/sections/DigitalMatterHeroSection.tsx`):** `layout-a` (Editorial Exhibition), `layout-b` (Immersive Canvas), `layout-c` (Spatial Typography over `alpha: true` transparent canvas), plus dedicated mobile framing and editable `portfolioIdentity.ts` placeholders.
+4. **Telemetry & Production Benchmarking:** Fixed `EffectComposer` triangle telemetry override; added `p50`/`p95` frame time and `jsHeapUsedMB` metrics; benchmarked production build on Intel UHD Graphics Chrome (`48–67 FPS` on `hybrid` even at `ultra`).
 
-### Remaining Technical Limitations
+### Remaining Limitations
 
-- Raycasting intersects the undeformed resting `BufferGeometry` before GPU vertex displacement; exact per-vertex GPU-displaced picking is deferred unless needed in Phase 004+.
-- On `high`/`ultra` tiers with `EffectComposer` active, `gl.info.render.triangles` reflects the final postprocessing pass (`130` tris) rather than the underlying sculpture mesh (`5,376`–`54,080` tris).
+- Final hero layout (`layout-a` / `layout-b` / `layout-c`), loop variation (`loop-a` / `loop-b` / `loop-c`), and material (`hybrid` / `glass`) remain selectable via `/lab` pending architect visual sign-off.
+- Remaining portfolio sections are deferred to TASK 005+.

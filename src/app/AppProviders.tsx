@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { type ReactNode, useEffect } from 'react'
 import { BrowserRouter } from 'react-router'
 import { SmoothScrollProvider } from '@/animation/SmoothScrollProvider'
+import type { HeroLayout, MaterialMode, SculptureVariation } from '@/experience/config/sceneConfig'
 import { detectQualityTier } from '@/experience/utils/deviceTier'
 import { useAppStore } from '@/state/useAppStore'
 
@@ -12,6 +13,23 @@ export interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   const setQualityTier = useAppStore((state) => state.setQualityTier)
   const setReducedMotion = useAppStore((state) => state.setReducedMotion)
+  const setExperienceConfig = useAppStore((state) => state.setExperienceConfig)
+
+  useEffect(() => {
+    if (import.meta.env.DEV || navigator.webdriver) {
+      const params = new URLSearchParams(window.location.search)
+      const layout = params.get('layout') as HeroLayout | null
+      const variation = params.get('var') as SculptureVariation | null
+      const materialMode = params.get('mat') as MaterialMode | null
+      if (layout || variation || materialMode) {
+        setExperienceConfig({
+          ...(layout ? { heroLayout: layout } : {}),
+          ...(variation ? { variation } : {}),
+          ...(materialMode ? { materialMode } : {}),
+        })
+      }
+    }
+  }, [setExperienceConfig])
 
   useEffect(() => {
     const syncCapabilities = () => {

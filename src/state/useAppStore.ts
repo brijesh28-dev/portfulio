@@ -23,7 +23,7 @@ export interface AppState {
 }
 
 export const useAppStore = create<AppState>()((set) => ({
-  qualityTier: 'medium',
+  qualityTier: 'high',
   reducedMotion: false,
   webglSupported: true,
   webglContextLost: false,

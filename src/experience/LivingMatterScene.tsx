@@ -57,6 +57,7 @@ export function LivingMatterScene() {
     activeTier,
     experience.variation,
     experience.materialMode,
+    experience.heroLayout,
     experience.deformationStrength,
     experience.environmentPreset,
     experience.environmentIntensity,
@@ -67,13 +68,12 @@ export function LivingMatterScene() {
     const camPos = state.camera.position
     telemetryRef.current?.record(
       rawDelta,
-      gl.info.render.calls,
-      gl.info.render.triangles,
       gl.getPixelRatio(),
       activeTier,
       [Number(camPos.x.toFixed(3)), Number(camPos.y.toFixed(3)), Number(camPos.z.toFixed(3))],
       experience.variation,
       experience.materialMode,
+      experience.heroLayout,
     )
 
     if (reducedMotion || experience.qualityOverride !== 'auto') {
@@ -90,7 +90,9 @@ export function LivingMatterScene() {
 
   return (
     <>
-      <color attach="background" args={['#eae8e1']} />
+      {experience.heroLayout !== 'layout-c' ? (
+        <color attach="background" args={['#eae8e1']} />
+      ) : null}
       <LightingRig />
       <CameraRig />
       <LivingMatterSculpture />
