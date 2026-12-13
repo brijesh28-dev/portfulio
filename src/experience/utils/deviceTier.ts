@@ -1,4 +1,5 @@
-export type QualityTier = 'low' | 'medium' | 'high'
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra'
+export type RenderTier = QualityTier | 'fallback'
 
 export interface DeviceCapabilities {
   hardwareConcurrency?: number
@@ -14,6 +15,8 @@ export interface QualityProfile {
   enablePostprocessing: boolean
   multisampling: number
 }
+
+const TIER_ORDER: readonly QualityTier[] = ['low', 'medium', 'high', 'ultra']
 
 export function detectDeviceCapabilities(): DeviceCapabilities {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
@@ -57,7 +60,19 @@ export function detectQualityTier(
     return 'medium'
   }
 
+  if (cores >= 8 && memory >= 8 && !isSmallOrTouch) {
+    return 'ultra'
+  }
+
   return 'high'
+}
+
+export function stepDownQualityTier(current: QualityTier): QualityTier | null {
+  const index = TIER_ORDER.indexOf(current)
+  if (index <= 0) {
+    return null
+  }
+  return TIER_ORDER[index - 1] ?? null
 }
 
 export function getQualityProfile(tier: QualityTier): QualityProfile {
@@ -72,13 +87,20 @@ export function getQualityProfile(tier: QualityTier): QualityProfile {
     case 'medium':
       return {
         tier: 'medium',
-        dpr: [1, 1.5],
-        enablePostprocessing: true,
+        dpr: [1, 1.25],
+        enablePostprocessing: false,
         multisampling: 0,
       }
     case 'high':
       return {
         tier: 'high',
+        dpr: [1, 1.5],
+        enablePostprocessing: true,
+        multisampling: 0,
+      }
+    case 'ultra':
+      return {
+        tier: 'ultra',
         dpr: [1, 2],
         enablePostprocessing: true,
         multisampling: 4,

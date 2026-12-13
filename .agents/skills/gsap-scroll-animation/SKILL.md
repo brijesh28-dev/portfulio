@@ -9,24 +9,22 @@ description: >-
 
 ## Actionable Rules
 
-1. **Single Scroll Engine**: Use a single root `Lenis` instance (`lenis/react`) configured with `autoRaf: false` and driven exclusively by `gsap.ticker` inside `src/animation/SmoothScrollProvider.tsx`.
-2. **Synchronize ScrollTrigger**: Call `ScrollTrigger.update` via `useLenis(ScrollTrigger.update)` and disable `gsap.ticker.lagSmoothing(0)` so scrubbed timelines never drift from Lenis.
-3. **Scope & Revert with `useGSAP`**: Always use `useGSAP(..., { scope: containerRef })` from `@gsap/react` (registered once in `src/animation/gsapRegistry.ts`) so GSAP contexts revert cleanly on unmount and route changes.
-4. **Respect `prefers-reduced-motion`**: Use `gsap.matchMedia()` (`"(prefers-reduced-motion: no-preference)"`) to gate scroll scrubs and kinetic reveals, and bypass Lenis smooth interpolation when reduced motion is enabled.
-5. **No Competing Property Control**: Never let GSAP and Motion (`motion/react`) animate the same DOM element's `transform` or `opacity` simultaneously.
+1. **Single Authoritative Scroll State**: `scrollMetrics` in `src/animation/scrollState.ts` (`{ progress, velocity, scrollY, limit, source }`) is the sole high-frequency scroll source. Never duplicate `scrollProgress` in React/Zustand state.
+2. **Single Scroll Engine**: Run a single root `<ReactLenis root options={{ autoRaf: false }}>` driven by `gsap.ticker` with `gsap.ticker.lagSmoothing(0)`.
+3. **Reduced-Motion Native Scroll Parity**: When `reducedMotion` is enabled and Lenis is bypassed, attach passive `scroll` and `resize` listeners calling `syncNativeScrollMetrics()` and `ScrollTrigger.update()` so scroll-linked 3D/GSAP consumers stay accurate.
+4. **Scope & Revert with `useGSAP`**: Use `useGSAP(..., { scope })` from `src/animation/gsapRegistry.ts` for automatic cleanup on unmount.
+5. **No Competing Property Control**: Never let GSAP and `motion/react` animate the same DOM element's `transform` or `opacity`.
 
 ## Implementation Patterns
 
-- **Centralized Registration**: Register `ScrollTrigger` and `useGSAP` once in `src/animation/gsapRegistry.ts` and import from there.
-- **Scroll-to-3D Bridge**: Write normalized scroll progress (`0..1`) into a transient mutable ref or Zustand action throttled outside React render loops, and let R3F read it inside `useFrame`.
+- **3D Scroll Reading**: Read `scrollMetrics.progress` directly inside R3F `useFrame`—zero React re-renders per scroll frame.
 
 ## Common Mistakes
 
-- Leaving `autoRaf: true` on `<ReactLenis>` while also calling `lenis.raf()` on `gsap.ticker` (double-ticks Lenis every frame).
-- Calling `gsap.to()` inside raw `useEffect` without `gsap.context().revert()`, leaking `ScrollTrigger` instances across React StrictMode double-mounts.
-- Pinning huge sections without testing mobile viewport height changes (`100dvh` vs `100vh`) or keyboard focus scrolling.
+- Storing scroll progress in Zustand and triggering 60fps React re-renders.
+- Bypassing Lenis under `reducedMotion` without syncing `scrollMetrics` from native `window.scrollY`.
 
 ## Validation Requirements
 
-- Verify `ScrollTrigger.getAll()` leaves zero stale triggers after route navigation in tests.
-- Verify in Playwright that `window.scrollY` advances smoothly and normal scroll is never locked.
+- Verify `syncNativeScrollMetrics()` in Vitest (`scrollState.test.ts`).
+- Verify real wheel scrolling (`page.mouse.wheel`) advances `window.scrollY` in Playwright.

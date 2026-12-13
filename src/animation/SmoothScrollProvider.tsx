@@ -1,13 +1,16 @@
 import { type LenisRef, ReactLenis, useLenis } from 'lenis/react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { gsap, ScrollTrigger } from '@/animation/gsapRegistry'
-import { scrollMetrics } from '@/animation/scrollState'
+import { scrollMetrics, syncNativeScrollMetrics } from '@/animation/scrollState'
 import { useAppStore } from '@/state/useAppStore'
 
 function ScrollTriggerSync() {
   useLenis((lenis) => {
     scrollMetrics.progress = lenis.progress
     scrollMetrics.velocity = lenis.velocity
+    scrollMetrics.scrollY = lenis.scroll
+    scrollMetrics.limit = lenis.limit
+    scrollMetrics.source = 'lenis'
     ScrollTrigger.update()
   })
 
@@ -24,7 +27,19 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
 
   useEffect(() => {
     if (reducedMotion) {
-      return
+      const handleNativeScroll = () => {
+        syncNativeScrollMetrics()
+        ScrollTrigger.update()
+      }
+
+      handleNativeScroll()
+      window.addEventListener('scroll', handleNativeScroll, { passive: true })
+      window.addEventListener('resize', handleNativeScroll, { passive: true })
+
+      return () => {
+        window.removeEventListener('scroll', handleNativeScroll)
+        window.removeEventListener('resize', handleNativeScroll)
+      }
     }
 
     function update(time: number) {

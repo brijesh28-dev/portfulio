@@ -7,11 +7,14 @@ export function checkWebGLSupport(): boolean {
 
   try {
     const canvas = document.createElement('canvas')
-    const gl =
-      canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('experimental-webgl')
-    return Boolean(gl)
+    const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false })
+    if (!gl) {
+      return false
+    }
+
+    const loseContextExt = gl.getExtension('WEBGL_lose_context')
+    loseContextExt?.loseContext()
+    return true
   } catch {
     return false
   }

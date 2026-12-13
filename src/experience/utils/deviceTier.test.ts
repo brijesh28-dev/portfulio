@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { detectQualityTier, getQualityProfile } from '@/experience/utils/deviceTier'
+import {
+  detectQualityTier,
+  getQualityProfile,
+  stepDownQualityTier,
+} from '@/experience/utils/deviceTier'
 
 describe('deviceTier', () => {
   it('forces low tier when prefersReducedMotion is enabled', () => {
@@ -34,7 +38,18 @@ describe('deviceTier', () => {
     ).toBe('medium')
   })
 
-  it('returns high tier for capable desktop environments', () => {
+  it('returns high tier for capable mid-high desktop environments', () => {
+    expect(
+      detectQualityTier({
+        hardwareConcurrency: 6,
+        deviceMemory: 6,
+        isCoarsePointer: false,
+        viewportWidth: 1440,
+      }),
+    ).toBe('high')
+  })
+
+  it('returns ultra tier for high-spec desktop environments', () => {
     expect(
       detectQualityTier({
         hardwareConcurrency: 8,
@@ -42,17 +57,24 @@ describe('deviceTier', () => {
         isCoarsePointer: false,
         viewportWidth: 1440,
       }),
-    ).toBe('high')
+    ).toBe('ultra')
+  })
+
+  it('steps down quality tiers monotonically and stops at low', () => {
+    expect(stepDownQualityTier('ultra')).toBe('high')
+    expect(stepDownQualityTier('high')).toBe('medium')
+    expect(stepDownQualityTier('medium')).toBe('low')
+    expect(stepDownQualityTier('low')).toBeNull()
   })
 
   it('maps quality profiles with bounded dpr and postprocessing gates', () => {
-    expect(getQualityProfile('low')).toEqual({
-      tier: 'low',
-      dpr: [1, 1],
-      enablePostprocessing: false,
-      multisampling: 0,
-    })
-    expect(getQualityProfile('medium').dpr).toEqual([1, 1.5])
-    expect(getQualityProfile('high').dpr).toEqual([1, 2])
+    expect(getQualityProfile('low').dpr).toEqual([1, 1])
+    expect(getQualityProfile('low').enablePostprocessing).toBe(false)
+    expect(getQualityProfile('medium').dpr).toEqual([1, 1.25])
+    expect(getQualityProfile('medium').enablePostprocessing).toBe(false)
+    expect(getQualityProfile('high').dpr).toEqual([1, 1.5])
+    expect(getQualityProfile('high').enablePostprocessing).toBe(true)
+    expect(getQualityProfile('ultra').dpr).toEqual([1, 2])
+    expect(getQualityProfile('ultra').multisampling).toBe(4)
   })
 })

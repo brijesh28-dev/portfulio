@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { disposeMaterial, disposeObject3D } from '@/experience/utils/dispose'
 
-describe('dispose utilities', () => {
-  it('disposes attached textures and material', () => {
+describe('dispose utilities (BUG-004)', () => {
+  it('preserves textures by default when disposing a material', () => {
     const texture = new THREE.Texture()
     const texDispose = vi.spyOn(texture, 'dispose')
     const material = new THREE.MeshStandardMaterial({ map: texture })
@@ -11,8 +11,26 @@ describe('dispose utilities', () => {
 
     disposeMaterial(material)
 
-    expect(texDispose).toHaveBeenCalledTimes(1)
+    expect(texDispose).not.toHaveBeenCalled()
     expect(matDispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('disposes owned textures when disposeTextures is true unless marked shared', () => {
+    const ownedTexture = new THREE.Texture()
+    const sharedTexture = new THREE.Texture()
+    const ownedDispose = vi.spyOn(ownedTexture, 'dispose')
+    const sharedDispose = vi.spyOn(sharedTexture, 'dispose')
+
+    const material = new THREE.MeshStandardMaterial({
+      map: ownedTexture,
+      roughnessMap: sharedTexture,
+    })
+
+    const sharedTextures = new Set<THREE.Texture>([sharedTexture])
+    disposeMaterial(material, { disposeTextures: true, sharedTextures })
+
+    expect(ownedDispose).toHaveBeenCalledTimes(1)
+    expect(sharedDispose).not.toHaveBeenCalled()
   })
 
   it('disposes geometry and materials across an Object3D hierarchy', () => {

@@ -4,50 +4,49 @@
 
 ```text
 portfulio/
-├── .agents/skills/          # 8 project-specific Antigravity skills
-├── docs/                    # Architecture, tech stack, design system, animation spec, progress
+├── .agents/skills/          # 14 project-specific Antigravity skills
+├── docs/                    # Research, design system, architecture, performance, progress
 ├── src/
-│   ├── animation/           # GSAP plugin registry, Lenis smooth scroll provider, shared scroll metrics
-│   ├── app/                 # App shell, providers (Router, MotionConfig, Lenis), route definitions
+│   ├── animation/           # GSAP plugin registry, Lenis + native scroll sync, scrollMetrics
+│   ├── app/                 # App shell, providers (Router, MotionConfig, Lenis), lazy SceneCanvas
 │   ├── components/
 │   │   ├── layout/          # RootLayout chrome (skip link, header, main, footer)
 │   │   └── ui/              # Reusable DOM UI primitives (FallbackBanner)
 │   ├── experience/          # Isolated R3F/Three.js architecture
-│   │   ├── hooks/           # WebGL capability detection (useWebGLSupport)
-│   │   └── utils/           # GPU tiering (deviceTier.ts) & resource disposal (dispose.ts)
+│   │   ├── hooks/           # WebGL 2 capability detection (useWebGLSupport)
+│   │   └── utils/           # 5-tier GPU scaling, FramePerformanceMonitor, ownership-safe disposal
 │   ├── pages/               # Route entry components (HomePage, NotFoundPage)
 │   ├── sections/            # Scrollable DOM sections decoupled from Canvas
 │   ├── shaders/             # Modular GLSL shader chunks and typed uniform factories
 │   ├── state/               # Zustand global store (useAppStore.ts)
 │   ├── styles/              # Tailwind CSS v4 entry, theme variables, reduced-motion base rules
-│   ├── test/                # Vitest jsdom setup
+│   ├── test/                # Vitest jsdom setup (including ResizeObserver stub)
 │   └── main.tsx             # React root mount
-├── tests/e2e/               # Playwright browser & WebGL smoke tests
+├── tests/e2e/               # Playwright browser, keyboard, scroll, and WebGL context-loss tests
 ├── AGENTS.md                # Repository engineering rules
-├── eslint.config.js         # ESLint 10 flat config
+├── eslint.config.js         # ESLint 10 flat config (React Compiler hooks rules + Prettier)
 ├── playwright.config.ts     # Playwright Chromium + WebGL SwiftShader config
-├── tsconfig.*.json          # Strict TypeScript project references
+├── tsconfig.*.json          # Strict TypeScript project references (app + node + tests/e2e)
 ├── vite.config.ts           # Vite 8 + React + Tailwind v4 + manual chunk splitting
 └── vitest.config.ts         # Vitest 5 jsdom test config
 ```
 
-## Architectural Boundaries
+## Architectural Boundaries & Hardening (TASK 002)
 
-### 1. Canvas vs. DOM Decoupling
-- `SceneCanvas` (`src/experience/SceneCanvas.tsx`) renders in a fixed `z-0 pointer-events-none` container with `aria-hidden="true"`.
-- Ordinary semantic DOM content (`RootLayout`, `src/pages/`, `src/sections/`) flows naturally in `z-10` with standard browser scrollbars and full keyboard/screen-reader accessibility.
-- High-frequency scroll state for 3D scenes is written to a mutable object (`src/animation/scrollState.ts`) inside Lenis's RAF callback and read inside `useFrame`, avoiding React re-renders during scroll.
+### 1. Lazy WebGL & Canvas/DOM Decoupling
+- `SceneCanvas` (`src/experience/SceneCanvas.tsx`) is lazy-loaded via `React.lazy` in `src/app/App.tsx` so semantic HTML renders immediately without blocking on `three-vendor`.
+- Mounted in a fixed `z-0 pointer-events-none` container with `aria-hidden="true"`, while semantic DOM content (`RootLayout`, `src/pages/`, `src/sections/`) flows in `z-10`.
 
-### 2. Resilience & Fallbacks
-- `useWebGLSupport` checks WebGL2/WebGL availability before mounting `<Canvas>`.
-- `CanvasErrorBoundary` catches runtime Three.js/R3F initialization failures.
-- `webglcontextlost` and `webglcontextrestored` listeners toggle `webglContextLost` in Zustand, swapping seamlessly to the CSS gradient fallback and surfacing `FallbackBanner` (`role="status"`).
+### 2. WebGL 2 Support & Context Lifecycle (BUG-001, BUG-003)
+- `checkWebGLSupport()` probes `webgl2` exclusively (no WebGL 1 fallback) and immediately releases the probe context via `WEBGL_lose_context.loseContext()`.
+- On `webglcontextlost`, `<Canvas>` remains mounted behind the `webgl-fallback` overlay so `webglcontextrestored` can fire cleanly.
+- Bounded recovery runs with a `4000ms` timeout and max `2` remount retries (`canvasKey`); if exhausted, `webglRecoveryExhausted` switches to permanent accessible fallback.
+- `glConfig` and `cameraConfig` are memoized (`useMemo`) so re-renders never re-configure `WebGLRenderer` on an active or lost context.
 
-### 3. Adaptive GPU Quality
-- `detectQualityTier()` evaluates `prefers-reduced-motion`, `hardwareConcurrency`, `deviceMemory`, coarse pointer input, and viewport width.
-- `getQualityProfile(tier)` maps `low | medium | high` to bounded `dpr` (`[1,1]`, `[1,1.5]`, `[1,2]`) and postprocessing flags (`enablePostprocessing`, `multisampling`).
-- `PostProcessing.tsx` disables `<EffectComposer>` automatically on `low` tier or when `reducedMotion` is enabled.
+### 3. GPU Resource Ownership (BUG-004)
+- **Declarative JSX Ownership:** R3F owns and disposes declarative `<shaderMaterial>` / `<meshStandardMaterial>` / geometry nodes automatically on unmount.
+- **Imperative Ownership:** `disposeMaterial(material, { disposeTextures, sharedTextures })` and `disposeObject3D` in `src/experience/utils/dispose.ts` preserve textures by default (`disposeTextures: false`) and skip any texture registered in `sharedTextures`.
 
-### 4. Resource Disposal
-- `src/experience/utils/dispose.ts` provides `disposeMaterial` (disposing attached textures + material) and `disposeObject3D` (traversing meshes/lines/points).
-- Custom `ShaderMaterial` instances clean up via `useEffect` unmount hooks.
+### 4. Rendering Efficiency & Runtime Adaptation (BUG-005)
+- `SceneCanvas` sets `frameloop="never"` when `document.visibilityState === 'hidden'` or `webglContextLost`, `frameloop="demand"` when `reducedMotion` is true (calling `invalidate()` on state changes), and `frameloop="always"` otherwise.
+- `FramePerformanceMonitor` tracks a rolling 90-frame window with a 5000ms cooldown hysteresis to step down `qualityTier` (`ultra -> high -> medium -> low`) on sustained frame drops.

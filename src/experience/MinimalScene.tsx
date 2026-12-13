@@ -1,8 +1,9 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { PostProcessing } from '@/experience/PostProcessing'
-import { disposeMaterial } from '@/experience/utils/dispose'
+import { stepDownQualityTier } from '@/experience/utils/deviceTier'
+import { FramePerformanceMonitor } from '@/experience/utils/performanceMonitor'
 import {
   ambientGridFragmentShader,
   ambientGridVertexShader,
@@ -13,18 +14,26 @@ import { useAppStore } from '@/state/useAppStore'
 export function MinimalScene() {
   const meshRef = useRef<THREE.Mesh>(null)
   const shaderRef = useRef<THREE.ShaderMaterial>(null)
-  const reducedMotion = useAppStore((state) => state.reducedMotion)
+  const monitorRef = useRef<FramePerformanceMonitor | null>(null)
+  const invalidate = useThree((state) => state.invalidate)
 
+  const reducedMotion = useAppStore((state) => state.reducedMotion)
+  const qualityTier = useAppStore((state) => state.qualityTier)
+  const setQualityTier = useAppStore((state) => state.setQualityTier)
+
+  // Declarative JSX <shaderMaterial> is owned and disposed automatically by R3F on unmount.
   const uniforms = useMemo(() => createAmbientGridUniforms(), [])
 
   useEffect(() => {
-    const material = shaderRef.current
-    return () => {
-      if (material) {
-        disposeMaterial(material)
-      }
+    if (!monitorRef.current) {
+      monitorRef.current = new FramePerformanceMonitor()
     }
-  }, [])
+    monitorRef.current.reset()
+  }, [qualityTier])
+
+  useEffect(() => {
+    invalidate()
+  }, [reducedMotion, qualityTier, invalidate])
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
@@ -36,6 +45,13 @@ export function MinimalScene() {
 
     if (reducedMotion) {
       return
+    }
+
+    if (monitorRef.current?.recordFrame(rawDelta, performance.now())) {
+      const nextTier = stepDownQualityTier(useAppStore.getState().qualityTier)
+      if (nextTier) {
+        setQualityTier(nextTier)
+      }
     }
 
     if (material?.uniforms.uTime) {

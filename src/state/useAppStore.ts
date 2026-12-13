@@ -6,14 +6,16 @@ export interface AppState {
   reducedMotion: boolean
   webglSupported: boolean
   webglContextLost: boolean
+  webglRecoveryAttempts: number
+  webglRecoveryExhausted: boolean
   activeSection: string
-  scrollProgress: number
   setQualityTier: (tier: QualityTier) => void
   setReducedMotion: (reduced: boolean) => void
   setWebglSupported: (supported: boolean) => void
   setWebglContextLost: (lost: boolean) => void
+  setWebglRecoveryAttempts: (attempts: number) => void
+  setWebglRecoveryExhausted: (exhausted: boolean) => void
   setActiveSection: (section: string) => void
-  setScrollProgress: (progress: number) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -21,12 +23,14 @@ export const useAppStore = create<AppState>()((set) => ({
   reducedMotion: false,
   webglSupported: true,
   webglContextLost: false,
+  webglRecoveryAttempts: 0,
+  webglRecoveryExhausted: false,
   activeSection: 'foundation',
-  scrollProgress: 0,
   setQualityTier: (qualityTier) => set({ qualityTier }),
   setReducedMotion: (reducedMotion) => set({ reducedMotion }),
   setWebglSupported: (webglSupported) => set({ webglSupported }),
   setWebglContextLost: (webglContextLost) => set({ webglContextLost }),
+  setWebglRecoveryAttempts: (webglRecoveryAttempts) => set({ webglRecoveryAttempts }),
+  setWebglRecoveryExhausted: (webglRecoveryExhausted) => set({ webglRecoveryExhausted }),
   setActiveSection: (activeSection) => set({ activeSection }),
-  setScrollProgress: (scrollProgress) => set({ scrollProgress }),
 }))

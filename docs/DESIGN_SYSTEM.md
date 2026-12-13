@@ -1,23 +1,53 @@
-# Design System (Foundation Tokens)
+# Design System — Experimental Editorial Futurism
 
-> **Status:** Foundation scaffold only. Final typography pairings, brand palette, 3D art direction, and section layouts are deferred to subsequent creative phases under architect direction.
+**Working Direction:** *DIGITAL MATTER* — Experimental editorial futurism contrasting stark architectural typography with living, reactive 3D matter.
 
-## Base Surface & Contrast Tokens
+---
 
-Defined in `src/styles/index.css` via Tailwind CSS v4 `@theme`:
+## 1. Color Palette
 
-- `--color-surface-base`: `#07080a` (deep neutral background preventing harsh pure-black OLED smearing)
-- `--color-surface-elevated`: `#101218` (card/panel backing with translucency for legibility over WebGL)
-- `--color-ink-primary`: `#f4f4f6` (high-contrast foreground text)
-- `--color-ink-muted`: `#9ea4b3` (secondary metadata text)
-- `--color-accent-primary`: `#7dd3fc` (temporary foundation indicator & focus ring)
+| Token | Hex | Role |
+| :--- | :--- | :--- |
+| `--color-carbon` | `#111111` | Primary deep canvas/page ground (replaces generic pure `#000000`) |
+| `--color-paper` | `#EAE8E1` | Warm editorial light surface / inverted contrast sections |
+| `--color-titanium` | `#96999F` | Secondary metadata, hairline rules, muted captions |
+| `--color-signal` | `#C4F82A` | High-voltage focal accent, active indicators, `:focus-visible` rings |
+| `--color-white` | `#FFFFFF` | Primary high-contrast headlines and active foreground ink on Carbon |
 
-## Typography & Layout Conventions
+### Contrast Guardrails
+- Body copy on Carbon (`#111111`) uses White (`#FFFFFF`) or Paper (`#EAE8E1`) for >= 12:1 contrast.
+- Signal (`#C4F82A`) is paired with Carbon (`#111111`) ink when used as a filled badge/button (`#111111` on `#C4F82A`), never `#FFFFFF` on `#C4F82A`.
 
-- **Font Stacks**: `--font-sans` system/Inter stack and `--font-mono` technical stack (custom webfont loading deferred until visual direction is approved).
-- **Viewport Units**: Use `min-h-dvh` instead of `100vh` to prevent mobile address-bar clipping.
-- **Layering**:
-  - `z-0`: Background WebGL canvas / fallback backdrop (`pointer-events-none`)
-  - `z-10`: Primary document flow (`<header>`, `<main>`, `<footer>`)
-  - `z-50`: Skip-to-content link and transient overlays
-- **Focus Visibility**: Global `:focus-visible` `2px` outline in `--color-accent-primary` with `3px` offset.
+---
+
+## 2. Typography Combinations (Verified Open-Source / SIL OFL v1.1)
+
+All three combinations pair an oversized grotesk display face with a crisp technical monospace face, licensed under the **SIL Open Font License (OFL v1.1)** via Google Fonts / Fontsource:
+
+### Option 1 (Recommended): **Space Grotesk + JetBrains Mono**
+- **Display / Editorial Sans:** `Space Grotesk` (weights 400, 500, 700) — geometric grotesk with subtle engineered quirks that pair naturally with generative 3D geometry.
+- **Technical Monospace:** `JetBrains Mono` (weights 400, 500) — tall x-height and crisp numerals for coordinates, FPS/tier telemetry, and index labels (`01 / ARRIVAL`).
+- **License:** SIL OFL v1.1 (free commercial & web embedding).
+
+### Option 2: **Syne + IBM Plex Mono**
+- **Display / Avant-Garde Sans:** `Syne` (weights 600, 700, 800) — wide, sculptural letterforms for brutalist/editorial hero headlines.
+- **Technical Monospace:** `IBM Plex Mono` (weights 400, 500) — Swiss/engineered clarity for metadata and navigation indices.
+- **License:** SIL OFL v1.1.
+
+### Option 3: **Plus Jakarta Sans + Space Mono**
+- **Display / Body Sans:** `Plus Jakarta Sans` (weights 400, 600, 700) — clean neo-grotesk legibility for long-form case studies.
+- **Technical Monospace:** `Space Mono` (weights 400, 700) — retro-futuristic technical accent for section markers and interactive tags.
+- **License:** SIL OFL v1.1.
+
+---
+
+## 3. Composition & Layout Principles
+
+- **Asymmetrical Editorial Grids:** 12-column responsive grid with intentional negative space (35–50% open breathing room) and offset typographic anchors.
+- **Sharp Geometry:** `0px`–`2px` border radii (`rounded-none` / `rounded-xs`), `1px` architectural hairlines (`border-white/15` or `border-[#111111]/15`).
+- **Layered DOM + WebGL:** Full-bleed WebGL canvas (`z-0`) behind editorial DOM typography (`z-10`), using subtle scrims only where text crosses high-luminance 3D highlights.
+- **Anti-Patterns Explicitly Forbidden:**
+  - Generic SaaS hero + 3-column feature card grids
+  - Excessive blurred glassmorphism blobs
+  - Decorative multi-stop neon gradients
+  - Rounded pill-card bloat

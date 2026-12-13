@@ -1,75 +1,61 @@
-# Technology Stack & Integrations
+# Technology Stack, Compatibility Matrix & Integrations
 
 ## Runtime Environment
+- **Node.js:** `v24.15.0` | **npm:** `11.12.1` | **Git Remote:** `https://github.com/brijesh28-dev/portfulio.git` (`main`)
 
-- **Node.js**: `v24.15.0`
-- **npm**: `11.12.1`
-- **Git Remote**: `https://github.com/brijesh28-dev/portfulio.git` (`main`)
+---
 
-## Installed Dependencies (`package.json`)
+## 1. Technology Compatibility Matrix
 
-### Production Dependencies
+### Category 1 — Installed & Ready
+| Technology | Exact Version | Role | Compatibility Notes |
+| :--- | :--- | :--- | :--- |
+| `react` / `react-dom` | `19.3.1` | UI runtime & DOM renderer | Pairs with R3F v9 |
+| `typescript` | `5.9.3` (`~5.9.3`) | Strict static typing | Pinned `<6.1.0` for `typescript-eslint@8.75.0` |
+| `vite` / `@vitejs/plugin-react` | `8.4.2` / `6.3.1` | Dev server & Rolldown bundler | Async `SceneCanvas` + `three-vendor` chunking |
+| `tailwindcss` / `@tailwindcss/vite` | `4.3.5` | Utility CSS & `@theme` tokens | First-party Vite plugin |
+| `react-router` | `8.5.4` | Client routing | Declarative `BrowserRouter` + `Routes` |
+| `zustand` | `5.1.0` | UI & WebGL capability state | No high-frequency scroll state |
+| `three` / `@types/three` | `0.187.0` | WebGL 2 3D engine | Requires WebGL 2 (`useWebGLSupport.ts`) |
+| `@react-three/fiber` | `9.8.2` | React 19 Three.js renderer | `frameloop` demand/never/always support |
+| `@react-three/drei` | `10.7.9` | R3F helpers (`Environment`, `MeshTransmissionMaterial`) | Native React 19 peer match |
+| `@react-three/postprocessing` / `postprocessing` | `3.2.2` / `6.39.6` | Selective bloom/effects | Gated to `high`/`ultra` tiers & `!webglContextLost` |
+| `gsap` / `@gsap/react` | `3.15.1` / `2.1.2` | ScrollTrigger & `useGSAP` cleanup | Registered once in `gsapRegistry.ts` |
+| `lenis` | `1.3.30` | Smooth scroll (`lenis/react`) | `autoRaf: false` driven by `gsap.ticker` |
+| `motion` | `15.0.2` | Declarative UI transitions | Wrapped in `<MotionConfig reducedMotion="user">` |
+| `lucide-react` | `1.91.0` | Accessible SVG icons | Tree-shaken ES imports |
+| `eslint` / `typescript-eslint` / `prettier` | `10.17.0` / `8.75.0` / `3.10.2` | Linting & formatting | Includes React Compiler `react-hooks` v7 rules |
+| `vitest` / `@testing-library/react` / `jsdom` | `5.1.2` / `16.3.3` / `31.3.0` | Unit & DOM integration tests | Includes `ResizeObserver` stub |
+| `@playwright/test` | `1.66.0` | E2E browser & WebGL tests | Chromium `v1259` + SwiftShader WebGL 2 |
 
-| Package | Version Spec | Purpose |
-| :--- | :--- | :--- |
-| `react` | `^19.3.1` | Core UI runtime |
-| `react-dom` | `^19.3.1` | DOM renderer |
-| `react-router` | `^8.5.4` | Client-side routing (`BrowserRouter`, `Routes`, `Route`) |
-| `zustand` | `^5.1.0` | Lightweight global UI & WebGL capability state |
-| `three` | `^0.187.0` | WebGL 3D engine |
-| `@react-three/fiber` | `^9.8.2` | React 19 renderer for Three.js |
-| `@react-three/drei` | `^10.7.9` | R3F helpers & abstractions |
-| `@react-three/postprocessing` | `^3.2.2` | Declarative postprocessing passes for R3F |
-| `postprocessing` | `^6.39.6` | Underlying postprocessing composer |
-| `gsap` | `^3.15.1` | Timeline & ScrollTrigger choreography |
-| `@gsap/react` | `^2.1.2` | `useGSAP` automatic context cleanup hook |
-| `lenis` | `^1.3.30` | Smooth scrolling synced to GSAP ticker |
-| `motion` | `^15.0.2` | Declarative DOM UI micro-interactions (`motion/react`) |
-| `lucide-react` | `^1.91.0` | Accessible SVG icon primitives |
+### Category 2 — Required for Upcoming Phases (Zero/Minimal New Runtime Deps)
+- **Custom GLSL Noise Functions** (`src/shaders/`): Simplex/curl 3D noise for *Living Matter* deformation (no package needed).
+- **Render Targets (`THREE.WebGLRenderTarget`)**: Built into `three@0.187.0` for off-screen reflections/transitions.
+- **Mesh Transmission Materials (`MeshTransmissionMaterial`)**: Already included in `@react-three/drei@10.7.9` (gate to `high`/`ultra` tiers).
+- **glTF Asset Optimization (`@gltf-transform/cli@4.5.1`)**: Dev/CLI asset pipeline tool when `.glb` models are added in Phase 003+.
 
-### Development Dependencies
+### Category 3 — Experimental Candidates (Install Only When Needed)
+- **`@react-three/rapier` (`2.2.0`)**: Verified compatible with `react@^19` and `@react-three/fiber@^9.0.4`. Candidate for Section 5 (`Playground`) physics experiment, lazy-loaded on demand.
+- **GPU Computation / FBO Particles**: Implement via Three.js `WebGLRenderTarget` ping-pong passes in Phase 004 (`Capabilities`) if particle constellations are selected; verify `RGBA16F` support at runtime.
+- **WebGPU & Three.js Shading Language (TSL)**: Available in `three@0.187.0`, kept as a future progressive enhancement while WebGL 2 remains the universal cross-browser baseline.
+- **Signed Distance Fields (SDFs)**: Best used selectively for custom fragment effects or 2D/3D UI accents rather than full-screen raymarching on mobile.
 
-| Package | Version Spec | Purpose |
-| :--- | :--- | :--- |
-| `typescript` | `~5.9.3` | Strict static typing (`<6.1.0` required by `typescript-eslint@8.75.0`) |
-| `vite` | `^8.4.2` | Dev server and production bundler |
-| `@vitejs/plugin-react` | `^6.3.1` | Fast Refresh & React JSX transform |
-| `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
-| `@tailwindcss/vite` | `^4.3.5` | First-party Tailwind CSS v4 Vite plugin |
-| `@types/react` | `^19.3.3` | React TypeScript declarations |
-| `@types/react-dom` | `^19.3.0` | ReactDOM TypeScript declarations |
-| `@types/three` | `^0.187.0` | Three.js TypeScript declarations |
-| `@types/node` | `^24.0.0` (`24.19.5`) | Node.js TypeScript declarations |
-| `eslint` | `^10.17.0` | Flat-config linter |
-| `@eslint/js` | `^10.0.1` | Core ESLint JS ruleset |
-| `typescript-eslint` | `^8.75.0` | TypeScript ESLint rules |
-| `eslint-plugin-react-hooks` | `^7.1.1` | Hooks & React Compiler immutability rules |
-| `eslint-plugin-react-refresh` | `^0.5.8` | Vite Fast Refresh boundary enforcement |
-| `eslint-config-prettier` | `^10.2.0` | Disables formatting rules conflicting with Prettier |
-| `globals` | `^17.15.0` | Standard browser globals for ESLint |
-| `prettier` | `^3.10.2` | Code formatter |
-| `vitest` | `^5.1.2` | Unit & component test runner |
-| `jsdom` | `^31.3.0` | DOM simulation for Vitest |
-| `@testing-library/react` | `^16.3.3` | React component testing |
-| `@testing-library/dom` | `^10.4.2` | DOM query utilities |
-| `@testing-library/jest-dom` | `^8.0.0` | DOM assertion matchers |
-| `@playwright/test` | `^1.66.0` | End-to-end headless browser & WebGL verification |
+### Category 4 — Optional Alternatives
+- **Blender Procedural Geometry**: Useful external authoring tool for custom sculpted `.glb` accents if needed later (Blender is not installed locally).
 
-## Compatibility Notes
+### Category 5 — Redundant or Unsuitable
+- **`@theatre/r3f` (`0.7.2`)**: **Unsuitable currently** — `peerDependencies` require `@react-three/fiber@^8.13.6` (incompatible with R3F v9 / React 19 without peer overrides). GSAP + `useFrame` camera rigs cover all choreography cleanly.
+- **Secondary Scroll / UI Animation Engines** (`locomotive-scroll`, `framer-motion` duplicate): Redundant; `lenis` + `gsap` + `motion` already cover all motion layers.
 
-1. **TypeScript Pin (`~5.9.3`)**: While `typescript@7.0.2` exists on npm, `typescript-eslint@8.75.0` declares `typescript: >=4.8.4 <6.1.0`. Pinning `~5.9.3` avoids peer conflicts and TS6/7 ecosystem breakage while maintaining full React 19 & Vite 8 support.
-2. **React 19 + R3F v9**: `@react-three/fiber@9.8.2`, `@react-three/drei@10.7.9`, and `@react-three/postprocessing@3.2.2` all natively target `react ^19`.
-3. **React Compiler ESLint Rules**: `eslint-plugin-react-hooks@7.1.1` includes `react-hooks/immutability` and `react-hooks/set-state-in-effect`. Three.js materials animated in `useFrame` must be referenced via `useRef` (e.g., `<shaderMaterial ref={shaderRef} />`) rather than mutating `useMemo` objects directly.
+---
 
-## AI Development Integrations (MCP Status)
-
-Inspected from local machine configuration (`C:\Users\kachh\.gemini\config\mcp_config.json`) and installed CLI tools:
+## 2. AI Development Integrations (MCP Status)
 
 | Integration | Status | Notes |
 | :--- | :--- | :--- |
-| **Context7 MCP** | **Configured & Active** | Remote Streamable HTTP (`https://mcp.context7.com/mcp`); used to verify R3F, Tailwind v4, Lenis, Motion, GSAP, React Router, Zustand, and Vitest docs. |
-| **Playwright MCP** | **Configured & Active** | Local stdio (`@playwright/mcp@0.0.85` via Node) plus local `@playwright/test` Chromium cache. |
-| **Chrome DevTools MCP** | **Not Installed** | Google Chrome is installed locally (`C:\Program Files\Google\Chrome\Application\chrome.exe`), and `antigravity-plugins-official/plugin/chrome-devtools-plugin` is available in Marketplace; requires user approval to install. |
-| **GitHub MCP** | **Not Configured (CLI Ready)** | No GitHub MCP server is configured in `mcp_config.json`; `gh` CLI (`v2.103.3`) is installed and authenticated as `brijesh28-dev`. |
-| **Figma MCP** | **Not Installed** | `antigravity-plugins-partners/plugin/figma` is available in Marketplace; requires user installation & Figma OAuth sign-in. |
-| **Blender MCP** | **Not Available** | Blender is not installed on this system (`C:\Program Files\Blender Foundation` absent), and no Blender MCP server is configured. |
+| **Context7 MCP** | **Configured & Active** | `https://mcp.context7.com/mcp` in `mcp_config.json`. |
+| **Playwright MCP** | **Configured & Active** | `@playwright/mcp@0.0.85` stdio + local Chromium `v1259`. |
+| **Chrome DevTools MCP** | **Not Installed** | Local Chrome present; `antigravity-plugins-official/plugin/chrome-devtools-plugin` requires user approval to install. |
+| **GitHub MCP** | **Not Configured** | `gh` CLI `v2.103.3` authenticated as `brijesh28-dev`. |
+| **Figma MCP** | **Not Installed** | `antigravity-plugins-partners/plugin/figma` requires user approval + Figma sign-in. |
+| **Blender MCP** | **Not Available** | Blender is not installed locally; no MCP server configured. |
