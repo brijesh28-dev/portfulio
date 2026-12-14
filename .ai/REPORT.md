@@ -1,15 +1,20 @@
-# TASK 007 — Completion Report
+# TASK 008 — Final Delivery Report
+
+## Implementation Commit
+
+- **Commit**: `79163e710d641f670c6f1415d4999f5ecb0be984` (`feat: finalize portfolio production readiness and automated deployment`)
+- **Branch**: `main`
 
 ## Completed Features
 
-- **Spatial Composition & Bounds Guard (`src/experience/spatialBounds.ts`)**: Computes active `[data-sculpture-zone="true"]` DOM boundaries to scale/position 3D geometry cleanly and hide decorative geometry when space is insufficient (including `/work/:slug` and `< 1024px` Identity).
-- **Hero Material Refinement (`src/experience/materials/LivingMatterMaterial.tsx`, `src/experience/config/sceneConfig.ts`)**: Refined primary `hybrid` material to machined gunmetal-titanium (`#343840`, `metalness: 0.94`, `roughness: 0.16`, `clearcoat: 0.18`, `envMapIntensity: 2.1`) and reduced default deformation to `0.11`.
-- **Carbon Exhibition & 4 Distinct Procedural Artworks (`src/sections/ExhibitionSection.tsx`, `src/components/ui/ExhibitionPlate.tsx`)**: Switched Exhibition to a high-contrast `#111111` Carbon gallery band with bespoke procedural visuals per case study (isometric monolith slabs, optical caustics, harmonic lattice, brutalist diagonal bands) and hid persistent sculpture on `/work/:slug`.
-- **Capabilities, Playground & Connection Polish**: Added dark-background particle contrast support (`uDarkBg`) in `LivingMatterParticles.tsx`, `touch-action: pan-y` on Playground/Connection 3D stages, and removed unnecessary technical notice clutter from Connection.
-- **Accurate WebGL Telemetry (`src/experience/LivingMatterScene.tsx`)**: Fixed `drawCalls` and `triangles` reporting to reflect active visible meshes, GPU particles, and glass transmission passes (`2` draw calls, `29,200` triangles/points at `ultra` tier).
-- **Production Optimization (`index.html`, `src/app/router.tsx`)**: Added SEO/OG metadata and lazy-loaded `ProjectDetailPage` (`4.31 kB`) and `NotFoundPage` (`0.84 kB`).
+- **Projected 3D Bounding-Box Containment (`src/experience/spatialBounds.ts`)**: Replaced heuristic scaling with cached `[data-sculpture-zone]` rects and `THREE.Box3` camera projection (including displacement margin), removing the `0.55` minimum scale floor.
+- **Route Isolation (`src/experience/LivingMatterScene.tsx`, `src/components/layout/RootLayout.tsx`)**: Restricted `LivingMatterSculpture` and `LivingMatterParticles` to `/` and `/lab` via reactive `currentRoute` in Zustand, ensuring `/work/:slug` renders zero homepage 3D geometry or particles.
+- **Mobile & Desktop Composition Fixes**: Fixed Mobile Arrival (`h-[35dvh]` upper bay), Mobile Playground (`order-first` bay above controls), Mobile Connection (`order-first` centered Closing Ring bay), and Desktop Playground right-bay centering.
+- **Personal Content Architecture (`CONTENT_REQUIRED.md`, `src/config/portfolioContent.ts`, `src/sections/ConnectionSection.tsx`)**: Centralized owner content requirements and disabled invalid placeholder external links (`aria-disabled="true"`).
+- **Performance & SEO (`src/app/App.tsx`, `LightingRig.tsx`, `public/*`, `index.html`)**: Deferred `<SceneCanvas />` mount (`60ms`) so HTML hero paints first, reduced `<Environment>` PMREM resolution to `128`, added `favicon.svg`, `og-preview.svg`, `robots.txt` (`Disallow: /`), `sitemap.xml`, and `noindex, nofollow`.
+- **GitHub Pages Deployment (`.github/workflows/deploy-pages.yml`, `vite.config.ts`, `src/app/AppProviders.tsx`)**: Configured `VITE_BASE_PATH=/portfulio/`, `<BrowserRouter basename={import.meta.env.BASE_URL}>`, and `dist/404.html` SPA fallback.
 
-## Verification & Test Results
+## Final Verification Results
 
 - `npm run format:check`: Passed
 - `npm run typecheck`: Passed (0 errors)
@@ -18,27 +23,25 @@
 - `npm run build`: Passed (`dist/` generated)
 - `npm run test:e2e` (Playwright): 7 tests passed across `360x800`, `390x844`, `430x932`, `768x1024`, `1024x768`, `1440x900`, and `1920x1080`
 
-## Hardware-Accelerated Chrome Benchmark
+## Hardware Benchmark & Lighthouse Results
 
-- **GPU Renderer**: `ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)`
-- **Arrival (`1440x900`, `ultra`)**: `55 FPS`, `18.29 ms` avg, `p50: 18.1 ms`, `p95: 26.6 ms`, `2` draw calls, `29,200` triangles/points, `14.6 MB` JS heap
-- **Identity (`1440x900`, `ultra`)**: `59 FPS`, `16.83 ms` avg, `p50: 16.7 ms`, `p95: 27.5 ms`, `2` draw calls, `29,200` triangles/points
-- **Exhibition (`1440x900`, `ultra`)**: `60 FPS`, `16.66 ms` avg, `p50: 16.7 ms`, `p95: 19.4 ms`
-- **Console Errors**: `0`
+- **Hardware Chrome (`Intel(R) UHD Graphics Direct3D11`, `1440x900`, `ultra`)**:
+  - Arrival: `67 FPS` (`15.02 ms` avg, `p50: 15.3 ms`, `p95: 46.4 ms`, `2` draw calls, `29,200` primitives, `13.3 MB` JS heap)
+  - Identity: `63 FPS` (`15.81 ms` avg, `p50: 16.2 ms`, `p95: 19.9 ms`, `2` draw calls, `29,200` primitives)
+  - Console Errors: `0`
+- **Lighthouse (`127.0.0.1:4173`)**:
+  - Performance: `71` (throttled mobile CPU simulation with Three.js WebGL runtime)
+  - Accessibility: `95`
+  - Best Practices: `100`
+  - SEO: `63` (expected while `noindex, nofollow` and `robots.txt` `Disallow: /` are active for placeholder content)
 
-## Lighthouse Audit (Production Preview)
+## Google Drive Review Archive
 
-- **Performance**: `69` (throttled mobile CPU simulation with Three.js WebGL bundle)
-- **Accessibility**: `95`
-- **Best Practices**: `96`
-- **SEO**: `91`
-
-## Google Drive Visual Review Archive
-
-- **TASK 007 Review ZIP**: [portfulio-review-task-007.zip](https://drive.google.com/file/d/1KfNf36CEEgKKhI_ZMEOp0lYKv-YMAEYo/view?usp=drivesdk)
+- **TASK 008 Review ZIP**: [portfulio-review-task-008.zip](https://drive.google.com/file/d/1moOhEnUdsPtJ24DWrJB-y9GeMofoHOD3/view?usp=drivesdk)
 - **Drive Folder (`Portfulio/Reviews`)**: [Portfulio/Reviews](https://drive.google.com/drive/folders/1bkvrPyYvS3-Eak46pex3WCwGpF5Cplma)
 
-## Remaining Limitations
+## Live Preview URL & Genuine Blockers
 
-- Personal identity, project case studies, placeholder artwork plates, and contact details remain placeholders.
-- Integrated Intel UHD Graphics sustained `53–60 FPS` at `ultra` tier (`29,200` primitives); discrete desktop GPUs will comfortably exceed 60 FPS, while throttled Lighthouse mobile simulation scored `69` on Performance due to the `three-vendor` WebGL runtime (`305.72 kB` gzipped).
+- **Expected GitHub Pages URL**: `https://brijesh28-dev.github.io/portfulio/`
+- **Current Status**: Returned `HTTP 404` when checked. **Action required**: In the GitHub repository (`brijesh28-dev/portfulio`), enable **Settings → Pages → Build and deployment → Source: GitHub Actions** so `.github/workflows/deploy-pages.yml` can publish `dist/`.
+- **Remaining Content**: Owner must supply real details listed in `CONTENT_REQUIRED.md` before removing `noindex, nofollow` and declaring the site publicly launch-ready.

@@ -1,7 +1,7 @@
-# Architectural Decisions — TASK 007
+# Architectural Decisions — TASK 008
 
-1. **Spatial Bounds Guard (`src/experience/spatialBounds.ts`)**: Measures the active section's `[data-sculpture-zone="true"]` DOM rect and scales/hides 3D geometry when viewport room is insufficient (and hides persistent sculpture on `/work/:slug` and `< 1024px` Identity).
-2. **Machined Gunmetal-Titanium Material (`LivingMatterMaterial.tsx`)**: Increased metalness to `0.94` (`color: #343840`, `roughness: 0.16`, `clearcoat: 0.18`, `envMapIntensity: 2.1`) and reduced default deformation to `0.11` to eliminate glossy black plastic appearance.
-3. **Carbon Exhibition & Distinct Plates (`ExhibitionSection.tsx`, `ExhibitionPlate.tsx`)**: Shifted Exhibition to `#111111` Carbon with `#EAE8E1` / `#C4F82A` contrast and 4 bespoke procedural canvas artworks (monolith slabs, optical caustics, harmonic lattice, brutalist diagonal bands).
-4. **Accurate Scene Telemetry (`LivingMatterScene.tsx`)**: Computes active visible meshes, particle points, and glass transmission passes alongside `gl.info.render` so `EffectComposer` does not mask scene complexity as `1` triangle.
-5. **Route-Level Code Splitting (`src/app/router.tsx`)**: Lazy-loaded `ProjectDetailPage` and `NotFoundPage` alongside `LabPage`.
+1. **Projected 3D Bounding-Box Containment (`src/experience/spatialBounds.ts`)**: Replaced heuristic scaling with cached `[data-sculpture-zone]` rects and `THREE.Box3` projection through the active camera (including displacement margin), removing the `0.55` minimum scale floor.
+2. **Strict Route Isolation (`src/experience/LivingMatterScene.tsx`, `RootLayout.tsx`)**: Synced `currentRoute` in Zustand so `LivingMatterSculpture` and `LivingMatterParticles` mount only on `/` and `/lab`, keeping `/work/:slug` completely free of homepage 3D geometry.
+3. **WebGL Boot Deferral (`src/app/App.tsx`, `LightingRig.tsx`)**: Deferred `<SceneCanvas />` mount by `60ms` so HTML hero typography paints first without blocking initial load, and reduced `<Environment>` PMREM resolution to `128`.
+4. **Placeholder Content Discipline (`CONTENT_REQUIRED.md`, `portfolioContent.ts`)**: Disabled invalid placeholder social/resume links (`aria-disabled="true"`) and added `noindex, nofollow` + `robots.txt` `Disallow: /` until real owner content is supplied.
+5. **GitHub Pages SPA Deployment (`.github/workflows/deploy-pages.yml`, `vite.config.ts`)**: Configured `VITE_BASE_PATH=/portfulio/`, `<BrowserRouter basename={import.meta.env.BASE_URL}>`, and `dist/404.html` SPA fallback.
