@@ -126,6 +126,8 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
       { width: 390, height: 844 },
       { width: 430, height: 932 },
       { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
       { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(vp)

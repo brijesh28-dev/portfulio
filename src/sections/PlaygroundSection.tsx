@@ -108,7 +108,7 @@ export function PlaygroundSection() {
 
         <div
           data-sculpture-zone="true"
-          className="h-[42dvh] md:col-span-7 md:h-[62dvh]"
+          className="h-[36dvh] touch-pan-y border border-[#111111]/15 md:col-span-7 md:h-[60dvh]"
           aria-hidden="true"
         />
       </div>

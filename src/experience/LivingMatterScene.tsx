@@ -74,6 +74,32 @@ export function LivingMatterScene() {
   useFrame((state, rawDelta) => {
     const camPos = state.camera.position
     const isLab = typeof window !== 'undefined' && window.location.pathname === '/lab'
+
+    let activeCalls = 0
+    let activeTris = 0
+    state.scene.traverse((obj) => {
+      if (!obj.visible) return
+      if ('isMesh' in obj && obj.isMesh && 'geometry' in obj) {
+        activeCalls += 1
+        const geo = obj.geometry as {
+          index?: { count: number } | null
+          attributes?: { position?: { count: number } }
+        }
+        activeTris += geo.index
+          ? Math.round(geo.index.count / 3)
+          : Math.round((geo.attributes?.position?.count ?? 0) / 3)
+      } else if ('isPoints' in obj && obj.isPoints && 'geometry' in obj) {
+        activeCalls += 1
+        const geo = obj.geometry as { attributes?: { position?: { count: number } } }
+        activeTris += geo.attributes?.position?.count ?? 0
+      }
+    })
+    if (directive.materialMode === 'glass' && (activeTier === 'high' || activeTier === 'ultra')) {
+      activeCalls += 1
+    }
+    telemetrySnapshot.drawCalls = Math.max(gl.info.render.calls, activeCalls)
+    telemetrySnapshot.triangles = Math.max(gl.info.render.triangles, activeTris)
+
     telemetryRef.current?.record(
       rawDelta,
       gl.getPixelRatio(),

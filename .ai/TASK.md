@@ -1,10 +1,11 @@
-# TASK 006 — Advanced Creative Interactions & Visual Transformation
+# TASK 007 — Premium Visual Refinement, Optimization & Production Readiness
 
-- **Phase**: 06 — Section-Aware Scene Director, Visual Diversity & Creative Interactions
+- **Phase**: 07 — Spatial Composition, Material Polish, Hardware Benchmarks & Production Readiness
 - **Owner**: Antigravity (Lead Implementation Engineer)
 - **Reviewer**: ChatGPT (Architect / Creative Director)
 - **Scope**:
-  - Centralized `sceneDirector.ts` controlling visibility, geometry, material, scale, position, camera, lighting, particles, and background per section.
-  - Visual diversity across all 6 sections (Arrival loop, Identity kinetic typography, Exhibition spatial plates, Capabilities GPU particle morphs, Playground 3 artworks, Connection closing ring).
-  - Bidirectional ScrollTrigger choreography + collision-free mobile/tablet/desktop layout.
-  - Upgraded `npm run review:publish` (settled captures, desktop + mobile 6-section screenshots, contact sheet, interaction video, Drive upload).
+  - Eliminate all sculpture/text collisions using `spatialBounds.ts` zone measurement & viewport-aware scaling.
+  - Refine hero material (`LivingMatterMaterial.tsx`) from plastic sheen to machined gunmetal-titanium.
+  - Introduce Paper/Carbon section contrast (`ExhibitionSection.tsx` in `#111111` Carbon) with 4 distinct procedural artworks (`ExhibitionPlate.tsx`).
+  - Fix real WebGL `drawCalls` & `triangles` telemetry (`LivingMatterScene.tsx`).
+  - Run hardware-accelerated Chrome benchmarks, Lighthouse audit, full 7-viewport E2E tests, and publish `portfulio-review-task-007.zip` to Google Drive.

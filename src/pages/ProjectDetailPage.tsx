@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
+import { ExhibitionPlate } from '@/components/ui/ExhibitionPlate'
 import { PORTFOLIO_CONTENT, getProjectBySlug } from '@/config/portfolioContent'
 import { useAppStore } from '@/state/useAppStore'
 
@@ -112,11 +113,9 @@ export function ProjectDetailPage() {
           </div>
         </div>
 
-        <div
-          data-sculpture-zone="true"
-          className="h-[44dvh] border border-[#111111]/15 md:col-span-5 md:h-[60dvh]"
-          aria-hidden="true"
-        />
+        <div className="md:col-span-5">
+          <ExhibitionPlate project={project} isActive />
+        </div>
       </div>
 
       {nextProject ? (

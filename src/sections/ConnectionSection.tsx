@@ -87,11 +87,6 @@ export function ConnectionSection() {
             ))}
           </div>
 
-          <div className="border border-[#111111]/20 bg-[#EAE8E1]/90 p-4 font-mono text-[11px] text-[#111111]/75">
-            Backend form submission is not configured in this static exhibition build. Use the email
-            or social channels above once finalized.
-          </div>
-
           <button
             type="button"
             onClick={handleBackToTop}
@@ -104,7 +99,7 @@ export function ConnectionSection() {
 
         <div
           data-sculpture-zone="true"
-          className="h-[34dvh] md:col-span-5 md:h-[48dvh]"
+          className="h-[34dvh] touch-pan-y md:col-span-5 md:h-[48dvh]"
           aria-hidden="true"
         />
       </div>

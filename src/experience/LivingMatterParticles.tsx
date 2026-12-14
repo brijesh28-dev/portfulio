@@ -54,6 +54,7 @@ const VERTEX_SHADER = /* glsl */ `
 
 const FRAGMENT_SHADER = /* glsl */ `
   uniform float uOpacity;
+  uniform float uDarkBg;
   varying float vTone;
   varying float vAlpha;
 
@@ -64,10 +65,12 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     float soft = smoothstep(0.5, 0.1, dist);
     vec3 carbon = vec3(0.067, 0.067, 0.067);
+    vec3 paper = vec3(0.918, 0.910, 0.882);
     vec3 titanium = vec3(0.45, 0.48, 0.52);
     vec3 signal = vec3(0.769, 0.973, 0.165);
 
-    vec3 color = mix(carbon, titanium, smoothstep(0.25, 0.82, vTone));
+    vec3 base = mix(carbon, paper, uDarkBg);
+    vec3 color = mix(base, titanium, smoothstep(0.25, 0.82, vTone));
     if (vTone > 0.88) {
       color = signal;
     }
@@ -102,6 +105,7 @@ export function LivingMatterParticles() {
       uPointer: { value: new THREE.Vector2(0, 0) },
       uMotionScale: { value: 1 },
       uWeights: { value: new THREE.Vector4(1, 0, 0, 0) },
+      uDarkBg: { value: 0 },
     }),
     [],
   )
@@ -219,6 +223,14 @@ export function LivingMatterParticles() {
 
     if (uniforms.uWeights) (uniforms.uWeights.value as THREE.Vector4).copy(weightsRef.current)
     if (uniforms.uOpacity) uniforms.uOpacity.value = opacityRef.current
+    if (uniforms.uDarkBg) {
+      uniforms.uDarkBg.value = THREE.MathUtils.damp(
+        uniforms.uDarkBg.value as number,
+        activeSection === 'exhibition' ? 1 : 0,
+        5.0,
+        delta,
+      )
+    }
     if (uniforms.uFocus) uniforms.uFocus.value = focusRef.current
     if (uniforms.uPointer && pointerState.active) {
       ;(uniforms.uPointer.value as THREE.Vector2).set(pointerState.x, pointerState.y)

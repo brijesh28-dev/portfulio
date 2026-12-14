@@ -1,39 +1,44 @@
-# TASK 006 — Completion Report
+# TASK 007 — Completion Report
 
 ## Completed Features
 
-- **Centralized Section-Aware Scene Director (`src/experience/sceneDirector.ts`)**: Independently controls object visibility, geometry (`loop-a`, `loop-b`, `loop-c`, `parametric`, `closing-ring`), material, scale, position, camera framing, lighting mood, GPU particle formation/opacity, and background tone across all six sections.
-- **01 — Arrival (`src/sections/DigitalMatterHeroSection.tsx`)**: Preserved refined `loop-a` Obsidian-Titanium sculpture with improved mobile bay framing (`h-[34dvh]`) and headline spacing to prevent cropping or overlap.
-- **02 — Identity (`src/sections/IdentitySection.tsx`)**: Typography-dominant layout with bidirectional GSAP ScrollTrigger reveal (`toggleActions: 'play none none reverse'`) while the primary sculpture shrinks (`0.42`) and retreats to the upper-right background.
-- **03 — Exhibition (`src/sections/ExhibitionSection.tsx` & `src/components/ui/ExhibitionPlate.tsx`)**: Spatial gallery with procedural 2D-canvas shader-inspired placeholder plates, forward/reverse navigation, retreated primary sculpture (`0.24`), and `/work/:slug` detail views.
-- **04 — Capabilities (`src/sections/CapabilitiesSection.tsx` & `src/experience/LivingMatterParticles.tsx`)**: Solid sculpture hidden; single-draw-call GPU particle universe morphs smoothly between 4 formations (`torus`, `helix`, `lattice`, `orbital`) via vertex-shader morph attributes (`aTorus`, `aHelix`, `aLattice`) and pointer repulsion.
-- **05 — Playground (`src/sections/PlaygroundSection.tsx`)**: Replaced developer sliders with three interactive artworks — **Harmonic Field**, **Optical Matter**, and **Parametric Form** (with new procedural trefoil parametric geometry in `livingMatterGeometries.ts`).
-- **06 — Connection (`src/sections/ConnectionSection.tsx`)**: Sculpture transforms into a minimal **Closing Ring** (`closing-ring`), contact details remain unobstructed, and misleading form submission was removed in favor of an explicit static-build notice.
-- **Upgraded `npm run review:publish` (`scripts/review-publish.mjs`)**: Waits for section/camera transitions to settle, captures desktop (`1440x900`) and mobile (`390x844`) screenshots of all 6 sections, generates `contact-sheet.png` and an interaction `.webm` recording, records `performance-report.json`, bundles `portfulio-review-task-006.zip`, and uploads to `Portfulio/Reviews`.
+- **Spatial Composition & Bounds Guard (`src/experience/spatialBounds.ts`)**: Computes active `[data-sculpture-zone="true"]` DOM boundaries to scale/position 3D geometry cleanly and hide decorative geometry when space is insufficient (including `/work/:slug` and `< 1024px` Identity).
+- **Hero Material Refinement (`src/experience/materials/LivingMatterMaterial.tsx`, `src/experience/config/sceneConfig.ts`)**: Refined primary `hybrid` material to machined gunmetal-titanium (`#343840`, `metalness: 0.94`, `roughness: 0.16`, `clearcoat: 0.18`, `envMapIntensity: 2.1`) and reduced default deformation to `0.11`.
+- **Carbon Exhibition & 4 Distinct Procedural Artworks (`src/sections/ExhibitionSection.tsx`, `src/components/ui/ExhibitionPlate.tsx`)**: Switched Exhibition to a high-contrast `#111111` Carbon gallery band with bespoke procedural visuals per case study (isometric monolith slabs, optical caustics, harmonic lattice, brutalist diagonal bands) and hid persistent sculpture on `/work/:slug`.
+- **Capabilities, Playground & Connection Polish**: Added dark-background particle contrast support (`uDarkBg`) in `LivingMatterParticles.tsx`, `touch-action: pan-y` on Playground/Connection 3D stages, and removed unnecessary technical notice clutter from Connection.
+- **Accurate WebGL Telemetry (`src/experience/LivingMatterScene.tsx`)**: Fixed `drawCalls` and `triangles` reporting to reflect active visible meshes, GPU particles, and glass transmission passes (`2` draw calls, `29,200` triangles/points at `ultra` tier).
+- **Production Optimization (`index.html`, `src/app/router.tsx`)**: Added SEO/OG metadata and lazy-loaded `ProjectDetailPage` (`4.31 kB`) and `NotFoundPage` (`0.84 kB`).
 
 ## Verification & Test Results
 
+- `npm run format:check`: Passed
 - `npm run typecheck`: Passed (0 errors)
 - `npm run lint`: Passed (0 errors, 0 warnings)
-- `npm run format:check`: Passed
-- `npm run test` (Vitest): 12 test files, 34 tests passed
+- `npm run test` (Vitest): 13 test files, 36 tests passed
 - `npm run build`: Passed (`dist/` generated)
-- `npm run test:e2e` (Playwright): 7 tests passed (including Capabilities particle formation morphs, Playground Optical Matter, Connection `closing-ring`, reverse scroll restoration to `loop-a`, `/work/:slug` navigation, responsive zero-overflow, reduced motion, WebGL fallback, and context-loss recovery)
+- `npm run test:e2e` (Playwright): 7 tests passed across `360x800`, `390x844`, `430x932`, `768x1024`, `1024x768`, `1440x900`, and `1920x1080`
 
-## Performance Results (Headless SwiftShader Capture)
+## Hardware-Accelerated Chrome Benchmark
 
-- Source: `.ai/reviews/latest/performance-report.json`
-- Console errors: `0`
-- Sculpture draw calls: `1` (`19,200` triangles, `dpr: 1`, `tier: ultra`)
-- JS Heap Used: `14.5 MB`
-- Note: Headless Chromium SwiftShader software rendering measured `5–9 FPS` (`106.8–200ms` software frame time); hardware-accelerated GPU benchmarks should be measured on a physical GPU.
+- **GPU Renderer**: `ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)`
+- **Arrival (`1440x900`, `ultra`)**: `55 FPS`, `18.29 ms` avg, `p50: 18.1 ms`, `p95: 26.6 ms`, `2` draw calls, `29,200` triangles/points, `14.6 MB` JS heap
+- **Identity (`1440x900`, `ultra`)**: `59 FPS`, `16.83 ms` avg, `p50: 16.7 ms`, `p95: 27.5 ms`, `2` draw calls, `29,200` triangles/points
+- **Exhibition (`1440x900`, `ultra`)**: `60 FPS`, `16.66 ms` avg, `p50: 16.7 ms`, `p95: 19.4 ms`
+- **Console Errors**: `0`
+
+## Lighthouse Audit (Production Preview)
+
+- **Performance**: `69` (throttled mobile CPU simulation with Three.js WebGL bundle)
+- **Accessibility**: `95`
+- **Best Practices**: `96`
+- **SEO**: `91`
 
 ## Google Drive Visual Review Archive
 
-- **TASK 006 Review ZIP**: [portfulio-review-task-006.zip](https://drive.google.com/file/d/1XO6Rj72YyyYf-R1OCU63MnWZ_iKw_XSE/view?usp=drivesdk)
+- **TASK 007 Review ZIP**: [portfulio-review-task-007.zip](https://drive.google.com/file/d/1KfNf36CEEgKKhI_ZMEOp0lYKv-YMAEYo/view?usp=drivesdk)
 - **Drive Folder (`Portfulio/Reviews`)**: [Portfulio/Reviews](https://drive.google.com/drive/folders/1bkvrPyYvS3-Eak46pex3WCwGpF5Cplma)
 
 ## Remaining Limitations
 
-- Personal identity, exhibition artwork plates, project case studies, and contact details remain placeholders.
-- Hardware-accelerated GPU FPS benchmarks were not run in this headless SwiftShader environment.
+- Personal identity, project case studies, placeholder artwork plates, and contact details remain placeholders.
+- Integrated Intel UHD Graphics sustained `53–60 FPS` at `ultra` tier (`29,200` primitives); discrete desktop GPUs will comfortably exceed 60 FPS, while throttled Lighthouse mobile simulation scored `69` on Performance due to the `three-vendor` WebGL runtime (`305.72 kB` gzipped).

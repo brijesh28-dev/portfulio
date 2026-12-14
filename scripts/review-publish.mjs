@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 const ROOT = process.cwd()
 const REVIEW_DIR = path.join(ROOT, '.ai', 'reviews', 'latest')
 const VIDEO_DIR = path.join(REVIEW_DIR, 'video')
-const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-006.zip')
+const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-007.zip')
 const PREVIEW_URL = 'http://127.0.0.1:4173'
 const DRIVE_REVIEWS_FOLDER_ID =
   process.env.GOOGLE_DRIVE_REVIEWS_FOLDER_ID || '1bkvrPyYvS3-Eak46pex3WCwGpF5Cplma'
@@ -25,6 +25,29 @@ async function waitForServer(url, timeoutMs = 20000) {
     await new Promise((r) => setTimeout(r, 300))
   }
   throw new Error(`Preview server did not respond at ${url} within ${timeoutMs}ms`)
+}
+
+/**
+ * State-based readiness check: polls diagnostics until cameraPosition stabilizes
+ * and renderCount advances, rather than relying solely on fixed sleeps.
+ */
+async function waitForSceneSettled(page, timeoutMs = 4000) {
+  const start = Date.now()
+  let prev = await page.evaluate(() => window.__PORTFULIO_DIAGNOSTICS__?.() ?? null)
+  while (Date.now() - start < timeoutMs) {
+    await page.waitForTimeout(220)
+    const curr = await page.evaluate(() => window.__PORTFULIO_DIAGNOSTICS__?.() ?? null)
+    if (prev && curr && curr.renderCount > prev.renderCount) {
+      const dx = Math.abs(curr.cameraPosition[0] - prev.cameraPosition[0])
+      const dy = Math.abs(curr.cameraPosition[1] - prev.cameraPosition[1])
+      const dz = Math.abs(curr.cameraPosition[2] - prev.cameraPosition[2])
+      if (dx < 0.015 && dy < 0.015 && dz < 0.015) {
+        return curr
+      }
+    }
+    prev = curr
+  }
+  return prev
 }
 
 function createZipArchive(sourceDir, outZipPath) {
@@ -111,16 +134,64 @@ async function generateContactSheet(browser, imageEntries, outPath) {
     .join('')
 
   await page.setContent(`<!doctype html><html><body style="margin:0;padding:24px;background:#eae8e1;font-family:sans-serif;">
-    <h1 style="margin:0 0 16px;font:700 20px monospace;text-transform:uppercase;">Portfulio TASK 006 — Visual Contact Sheet</h1>
+    <h1 style="margin:0 0 16px;font:700 20px monospace;text-transform:uppercase;">Portfulio TASK 007 — Visual Contact Sheet</h1>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">${cardsHtml}</div>
   </body></html>`)
   await page.screenshot({ path: outPath, fullPage: true })
   await page.close()
 }
 
+async function runHardwareBenchmark() {
+  try {
+    const hwBrowser = await chromium.launch({
+      channel: 'chrome',
+      headless: true,
+      args: ['--enable-webgl', '--ignore-gpu-blocklist'],
+    })
+    const ctx = await hwBrowser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
+    await page.locator('[data-webgl-ready="true"]').waitFor({ timeout: 15000 })
+
+    const gpuRenderer = await page.evaluate(() => {
+      const c = document.createElement('canvas')
+      const gl = c.getContext('webgl2')
+      const dbg = gl?.getExtension('WEBGL_debug_renderer_info')
+      return dbg ? gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown'
+    })
+
+    const sections = {}
+    for (const sectionId of SECTIONS) {
+      await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded()
+      await waitForSceneSettled(page)
+      await page.waitForTimeout(800)
+      sections[sectionId] = await page.evaluate(() => window.__PORTFULIO_DIAGNOSTICS__?.() ?? null)
+    }
+
+    await hwBrowser.close()
+    return {
+      mode: 'hardware-chrome',
+      gpuRenderer,
+      sections,
+    }
+  } catch (err) {
+    return {
+      mode: 'unavailable',
+      error: err instanceof Error ? err.message : String(err),
+    }
+  }
+}
+
 async function main() {
   fs.rmSync(REVIEW_DIR, { recursive: true, force: true })
   fs.mkdirSync(VIDEO_DIR, { recursive: true })
+
+  let commitHash = 'unknown'
+  try {
+    commitHash = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    // ignore
+  }
 
   const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
   const previewProc = spawn(
@@ -132,11 +203,14 @@ async function main() {
   try {
     await waitForServer(PREVIEW_URL)
 
+    // 1. Hardware-accelerated Chrome benchmark
+    const hardwareReport = await runHardwareBenchmark()
+
+    // 2. Deterministic Playwright captures + interaction recording
     const browser = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'],
     })
 
-    // 1. Desktop captures + short interaction video recording
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       recordVideo: { dir: VIDEO_DIR, size: { width: 1280, height: 720 } },
@@ -150,7 +224,7 @@ async function main() {
 
     await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
     await page.locator('[data-webgl-ready="true"]').waitFor({ timeout: 15000 })
-    await page.waitForTimeout(900)
+    await waitForSceneSettled(page)
 
     const sectionDiagnostics = {}
     const contactEntries = []
@@ -158,10 +232,10 @@ async function main() {
     for (let i = 0; i < SECTIONS.length; i += 1) {
       const sectionId = SECTIONS[i]
       await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded()
-      await page.waitForTimeout(900)
+      await waitForSceneSettled(page)
       if (sectionId === 'playground') {
         await page.getByRole('button', { name: /optical matter/i }).click()
-        await page.waitForTimeout(700)
+        await waitForSceneSettled(page)
       }
       const file = path.join(REVIEW_DIR, `0${i + 1}-${sectionId}-desktop.png`)
       await page.screenshot({ path: file })
@@ -172,39 +246,43 @@ async function main() {
     }
 
     await page.goto(`${PREVIEW_URL}/work/kinetic-monolith`, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(700)
+    await page.waitForTimeout(450)
     const detailFile = path.join(REVIEW_DIR, '07-project-detail-desktop.png')
     await page.screenshot({ path: detailFile })
     contactEntries.push({ label: 'Desktop 07 project detail', file: detailFile })
 
     await desktopCtx.close()
 
-    // 2. Mobile captures of all six sections (390x844)
+    // 3. Mobile captures of all six sections (390x844)
     const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const mobilePage = await mobileCtx.newPage()
     await mobilePage.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
     await mobilePage.locator('[data-webgl-ready="true"]').waitFor({ timeout: 15000 })
-    await mobilePage.waitForTimeout(900)
+    await waitForSceneSettled(mobilePage)
 
     for (let i = 0; i < SECTIONS.length; i += 1) {
       const sectionId = SECTIONS[i]
       await mobilePage.locator(`#${sectionId}`).scrollIntoViewIfNeeded()
-      await mobilePage.waitForTimeout(850)
+      await waitForSceneSettled(mobilePage)
       const file = path.join(REVIEW_DIR, `m0${i + 1}-${sectionId}-mobile-390.png`)
       await mobilePage.screenshot({ path: file })
       contactEntries.push({ label: `Mobile 0${i + 1} ${sectionId}`, file })
     }
     await mobileCtx.close()
 
-    // 3. Consolidated contact sheet
+    // 4. Consolidated contact sheet
     await generateContactSheet(browser, contactEntries, path.join(REVIEW_DIR, 'contact-sheet.png'))
 
     const perfReport = {
       generatedAt: new Date().toISOString(),
+      sourceCommit: commitHash,
+      platform: `${process.platform} ${process.arch}`,
+      nodeVersion: process.version,
       viewportDesktop: '1440x900',
       viewportMobile: '390x844',
       consoleErrors,
-      sectionDiagnostics,
+      hardwareBenchmark: hardwareReport,
+      swiftshaderDiagnostics: sectionDiagnostics,
     }
     fs.writeFileSync(
       path.join(REVIEW_DIR, 'performance-report.json'),

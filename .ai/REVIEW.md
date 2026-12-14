@@ -1,10 +1,9 @@
-# Architect Review Checklist — TASK 006
+# Architect Review Checklist — TASK 007
 
-- [x] **Scene Director**: Independent per-section visibility, geometry, material, scale, position, camera, lighting, particles, and background.
-- [x] **01 Arrival**: Signature loop preserved with mobile-safe bay & headline spacing.
-- [x] **02 Identity**: Dominant kinetic typography with bidirectional GSAP reveal and retreated sculpture.
-- [x] **03 Exhibition**: Spatial gallery with procedural shader-inspired artwork plates, forward/reverse navigation, and `/work/:slug`.
-- [x] **04 Capabilities**: Solid sculpture hidden; GPU particle constellation morphs across 4 formations (`torus`, `helix`, `lattice`, `orbital`).
-- [x] **05 Playground**: 3 interactive artworks (`Harmonic Field`, `Optical Matter`, `Parametric Form`) without dev-dashboard clutter.
-- [x] **06 Connection**: Minimal Closing Ring form + unobstructed contact info + honest static notice.
-- [x] **Automated Handoff**: `npm run review:publish` captures desktop + mobile screenshots, contact sheet, video, performance report, and uploads to Google Drive.
+- [x] **Spatial Composition**: Zero sculpture/text collisions across Desktop, Tablet, and Mobile (`spatialBounds.ts` + dedicated bays).
+- [x] **Hero Material**: Refined machined gunmetal-titanium sheen (`metalness: 0.94`, `roughness: 0.16`, `deform: 0.11`).
+- [x] **Visual Rhythm & Carbon Exhibition**: `#111111` Carbon Exhibition band with 4 distinct procedural artwork plates; sculpture hidden on `/work/:slug`.
+- [x] **Capabilities & Playground**: High-contrast GPU particle formations + 3 separated interactive artwork stages with `touch-action: pan-y`.
+- [x] **Connection**: Unobstructed Closing Ring signature + clean placeholder contact controls.
+- [x] **Hardware Benchmarks & Lighthouse**: Real Intel UHD Graphics Chrome benchmark + Lighthouse audit recorded.
+- [x] **Automated Handoff**: `portfulio-review-task-007.zip` uploaded to `Portfulio/Reviews`.

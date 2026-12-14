@@ -1,7 +1,7 @@
-# Architectural Decisions — TASK 006
+# Architectural Decisions — TASK 007
 
-1. **Centralized Scene Director (`src/experience/sceneDirector.ts`)**: Consolidated all per-section 3D directives (visibility, geometry, material, scale, position, camera pose, lighting mood, particle formation/opacity, background tone) into a single pure resolver so transitions are deterministic and bidirectional.
-2. **4-Target GPU Particle Morphing (`LivingMatterParticles.tsx`)**: Added vertex-shader morph attributes (`orbital`, `aTorus`, `aHelix`, `aLattice`) driven by damped `uWeights` (`vec4`) so Capabilities technology clusters morph thousands of particles in a single draw call without CPU buffer uploads.
-3. **Exhibition Procedural Artwork Plates (`ExhibitionPlate.tsx`)**: Used lightweight 2D canvas harmonic plates with explicit `PLACEHOLDER ARTWORK` labels instead of additional WebGL contexts, keeping 1 authoritative `<Canvas>`.
-4. **Playground Artwork Exhibits (`PlaygroundSection.tsx`)**: Replaced developer-style sliders/dropdowns with three curated artworks (`Harmonic Field`, `Optical Matter`, `Parametric Form`), keeping raw parameter tuning in `/lab`.
-5. **Honest Connection Section (`ConnectionSection.tsx`)**: Removed misleading fake form submission and replaced with unobstructed Closing Ring framing, copyable placeholder email, and explicit static-build notice.
+1. **Spatial Bounds Guard (`src/experience/spatialBounds.ts`)**: Measures the active section's `[data-sculpture-zone="true"]` DOM rect and scales/hides 3D geometry when viewport room is insufficient (and hides persistent sculpture on `/work/:slug` and `< 1024px` Identity).
+2. **Machined Gunmetal-Titanium Material (`LivingMatterMaterial.tsx`)**: Increased metalness to `0.94` (`color: #343840`, `roughness: 0.16`, `clearcoat: 0.18`, `envMapIntensity: 2.1`) and reduced default deformation to `0.11` to eliminate glossy black plastic appearance.
+3. **Carbon Exhibition & Distinct Plates (`ExhibitionSection.tsx`, `ExhibitionPlate.tsx`)**: Shifted Exhibition to `#111111` Carbon with `#EAE8E1` / `#C4F82A` contrast and 4 bespoke procedural canvas artworks (monolith slabs, optical caustics, harmonic lattice, brutalist diagonal bands).
+4. **Accurate Scene Telemetry (`LivingMatterScene.tsx`)**: Computes active visible meshes, particle points, and glass transmission passes alongside `gl.info.render` so `EffectComposer` does not mask scene complexity as `1` triangle.
+5. **Route-Level Code Splitting (`src/app/router.tsx`)**: Lazy-loaded `ProjectDetailPage` and `NotFoundPage` alongside `LabPage`.

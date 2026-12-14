@@ -5,6 +5,7 @@ import { createDirectorGeometry } from '@/experience/geometry/livingMatterGeomet
 import { pointerState } from '@/experience/input/pointerState'
 import { LivingMatterMaterial } from '@/experience/materials/LivingMatterMaterial'
 import { resolveDirective } from '@/experience/sceneDirector'
+import { measureSculptureZoneFit } from '@/experience/spatialBounds'
 import { telemetrySnapshot } from '@/experience/utils/telemetry'
 import {
   createLivingMatterUniforms,
@@ -46,18 +47,10 @@ export function LivingMatterSculpture() {
   )
 
   useEffect(() => {
-    const triCount = geometry.index
-      ? Math.round(geometry.index.count / 3)
-      : Math.round((geometry.attributes.position?.count ?? 0) / 3)
-    telemetrySnapshot.triangles = triCount
-    telemetrySnapshot.drawCalls =
-      experience.materialMode === 'glass' && (activeTier === 'high' || activeTier === 'ultra')
-        ? 2
-        : 1
     return () => {
       geometry.dispose()
     }
-  }, [geometry, experience.materialMode, activeTier])
+  }, [geometry])
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
@@ -147,10 +140,24 @@ export function LivingMatterSculpture() {
 
     if (meshRef.current) {
       // Calm, organic breathing sway + physical drag torque + scene director spatial framing
+      const isProjectDetail =
+        typeof window !== 'undefined' && window.location.pathname.startsWith('/work/')
       const targetRotY = pointerState.dragX * 0.95 + Math.sin(uniforms.uTime.value * 0.25) * 0.22
       const targetRotX = -pointerState.dragY * 0.6 + Math.cos(uniforms.uTime.value * 0.2) * 0.1
       const targetPos = isLab ? [0, 0, 0] : directive.sculpturePos
-      const targetScale = isLab ? 1.0 : directive.sculptureScale
+
+      let targetScale = isLab ? 1.0 : directive.sculptureVisible ? directive.sculptureScale : 0.005
+      if (!isLab && isProjectDetail) {
+        targetScale = 0.005
+      } else if (!isLab && directive.sculptureVisible) {
+        const fit = measureSculptureZoneFit(activeSection, state.size.width, state.size.height)
+        if (fit.hasZone) {
+          targetScale *= fit.scaleFactor
+        } else if (activeSection === 'identity' && state.size.width < 1024) {
+          // Hide decorative background sculpture on narrow viewports where Identity text spans full width
+          targetScale = 0.005
+        }
+      }
 
       meshRef.current.rotation.y = THREE.MathUtils.damp(
         meshRef.current.rotation.y,

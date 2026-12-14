@@ -66,8 +66,8 @@ export function IdentitySection() {
       aria-labelledby="identity-heading"
       className="relative border-t border-[#111111]/15 py-24 md:py-36"
     >
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-12" data-sculpture-ignore="true">
-        <div className="md:col-span-10">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+        <div className="md:col-span-8" data-sculpture-ignore="true">
           <p className="font-mono text-[11px] tracking-[0.2em] text-[#111111]/65 uppercase">
             {manifesto.eyebrow}
           </p>
@@ -75,7 +75,7 @@ export function IdentitySection() {
           <h2
             id="identity-heading"
             aria-label={manifesto.headline}
-            className="mt-5 text-[clamp(2.5rem,6.6vw,5.75rem)] font-bold leading-[0.92] tracking-[-0.04em] text-[#111111] uppercase"
+            className="mt-5 text-[clamp(2.5rem,5.8vw,5rem)] font-bold leading-[0.92] tracking-[-0.04em] text-[#111111] uppercase"
           >
             {headlineWords.map((word, index) => (
               <span key={`${word}-${index}`} className="mr-[0.26em] inline-block overflow-hidden">
@@ -86,6 +86,12 @@ export function IdentitySection() {
             ))}
           </h2>
         </div>
+
+        <div
+          data-sculpture-zone="true"
+          className="hidden md:col-span-4 md:block md:h-[32dvh]"
+          aria-hidden="true"
+        />
 
         <div className="mt-4 grid grid-cols-1 gap-8 border-t border-[#111111]/20 pt-8 md:col-span-12 md:grid-cols-12">
           <p className="text-lg font-medium leading-snug text-[#111111] md:col-span-5">

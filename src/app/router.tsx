@@ -2,9 +2,13 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HomePage } from '@/pages/HomePage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { ProjectDetailPage } from '@/pages/ProjectDetailPage'
 
+const ProjectDetailPage = lazy(() =>
+  import('@/pages/ProjectDetailPage').then((module) => ({ default: module.ProjectDetailPage })),
+)
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })),
+)
 const LabPage = import.meta.env.DEV
   ? lazy(() => import('@/pages/LabPage').then((module) => ({ default: module.LabPage })))
   : null
@@ -14,7 +18,14 @@ export function AppRoutes() {
     <RootLayout>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/work/:slug" element={<ProjectDetailPage />} />
+        <Route
+          path="/work/:slug"
+          element={
+            <Suspense fallback={null}>
+              <ProjectDetailPage />
+            </Suspense>
+          }
+        />
         {import.meta.env.DEV && LabPage ? (
           <Route
             path="/lab"
@@ -25,7 +36,14 @@ export function AppRoutes() {
             }
           />
         ) : null}
-        <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="*"
+          element={
+            <Suspense fallback={null}>
+              <NotFoundPage />
+            </Suspense>
+          }
+        />
       </Routes>
     </RootLayout>
   )

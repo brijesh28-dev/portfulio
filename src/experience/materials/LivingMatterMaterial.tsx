@@ -115,18 +115,18 @@ export function LivingMatterMaterial({ mode, tier, uniformsRef }: LivingMatterMa
     )
   }
 
-  // Primary: Premium Obsidian-Titanium Hybrid
+  // Primary: Machined Gunmetal-Titanium Hybrid (refined metallic sheen, not glossy plastic)
   return (
     <meshPhysicalMaterial
       ref={physicalRef}
-      color="#1b1c20"
-      metalness={0.68}
-      roughness={0.14}
-      iridescence={0.28}
-      iridescenceIOR={1.38}
-      clearcoat={0.85}
-      clearcoatRoughness={0.08}
-      envMapIntensity={1.65}
+      color="#343840"
+      metalness={0.94}
+      roughness={0.16}
+      iridescence={0.22}
+      iridescenceIOR={1.45}
+      clearcoat={0.18}
+      clearcoatRoughness={0.14}
+      envMapIntensity={2.1}
     />
   )
 }
