@@ -41,9 +41,9 @@ export function DigitalMatterHeroSection() {
     <div ref={containerRef} id="arrival" data-section="arrival" className="relative">
       {heroLayout === 'layout-a' ? (
         /* LAYOUT A — EDITORIAL EXHIBITION */
-        <section className="dm-hero-stage grid min-h-[calc(100dvh-4rem)] grid-cols-1 grid-rows-[auto_1fr] gap-6 py-8 md:grid-cols-12 md:grid-rows-1 md:items-center md:py-14">
+        <section className="dm-hero-stage grid min-h-[calc(100dvh-4rem)] grid-cols-1 grid-rows-[auto_1fr] gap-4 py-6 md:grid-cols-12 md:grid-rows-1 md:items-center md:gap-6 md:py-14">
           <div className="md:hidden" aria-hidden="true">
-            <div className="h-[38dvh]" data-sculpture-zone="true" />
+            <div className="h-[34dvh]" data-sculpture-zone="true" />
           </div>
 
           <div
@@ -52,7 +52,7 @@ export function DigitalMatterHeroSection() {
           >
             <div>
               <FallbackBanner />
-              <div className="mb-5 inline-flex items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] text-[#111111]/75 uppercase">
+              <div className="mb-4 inline-flex items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] text-[#111111]/75 uppercase">
                 <span className="inline-block h-2 w-2 bg-[#C4F82A] ring-1 ring-[#111111]" />
                 <span>{PORTFOLIO_IDENTITY.availability}</span>
               </div>
@@ -62,7 +62,7 @@ export function DigitalMatterHeroSection() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={defaultTransition}
                 aria-label={PORTFOLIO_IDENTITY.exhibitionTitle}
-                className="text-[clamp(3.25rem,8.4vw,7.25rem)] font-bold leading-[0.88] tracking-[-0.045em] text-[#111111] uppercase"
+                className="text-[clamp(2.75rem,8.2vw,7.25rem)] font-bold leading-[0.88] tracking-[-0.045em] text-[#111111] uppercase"
               >
                 DIGITAL
                 <br />

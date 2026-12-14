@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '@/animation/gsapRegistry'
 import type { SectionId } from '@/config/portfolioContent'
+import { directorMetrics } from '@/experience/sceneDirector'
 import { CapabilitiesSection } from '@/sections/CapabilitiesSection'
 import { ConnectionSection } from '@/sections/ConnectionSection'
 import { DigitalMatterHeroSection } from '@/sections/DigitalMatterHeroSection'
@@ -25,10 +26,25 @@ export function HomePage() {
         triggers.push(
           ScrollTrigger.create({
             trigger: section,
-            start: 'top 45%',
-            end: 'bottom 45%',
-            onEnter: () => setActiveSection(id),
-            onEnterBack: () => setActiveSection(id),
+            start: 'top 48%',
+            end: 'bottom 48%',
+            onEnter: () => {
+              directorMetrics.activeSection = id
+              directorMetrics.direction = 1
+              setActiveSection(id)
+            },
+            onEnterBack: () => {
+              directorMetrics.activeSection = id
+              directorMetrics.direction = -1
+              setActiveSection(id)
+            },
+            onUpdate: (self) => {
+              if (self.isActive) {
+                directorMetrics.activeSection = id
+                directorMetrics.localProgress = self.progress
+                directorMetrics.direction = self.direction === -1 ? -1 : 1
+              }
+            },
           }),
         )
       }

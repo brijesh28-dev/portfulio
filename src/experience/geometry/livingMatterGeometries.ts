@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { SculptureVariation } from '@/experience/config/sceneConfig'
+import type { DirectorGeometryMode } from '@/experience/sceneDirector'
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
 interface SegmentBudget {
@@ -191,6 +192,32 @@ export function createBranchedLoopGeometry(tier: QualityTier): THREE.BufferGeome
   return merged
 }
 
+export function createParametricFormGeometry(tier: QualityTier): THREE.BufferGeometry {
+  const { uSegments, vSegments } = getGeometryBudget(tier)
+  return buildSculptedLoop(
+    uSegments,
+    vSegments,
+    (u, out) => {
+      const x = (0.72 + 0.34 * Math.cos(3 * u)) * Math.cos(2 * u)
+      const y = (0.72 + 0.34 * Math.cos(3 * u)) * Math.sin(2 * u) * 0.72
+      const z = 0.42 * Math.sin(3 * u)
+      out.set(x, y, z)
+    },
+    (u, _v) => {
+      const r = 0.14 + 0.05 * Math.sin(u * 4)
+      return { rx: r * 1.25, ry: r * 0.78 }
+    },
+    1.5,
+  )
+}
+
+export function createClosingRingGeometry(tier: QualityTier): THREE.BufferGeometry {
+  const { uSegments, vSegments } = getGeometryBudget(tier)
+  const geo = new THREE.TorusGeometry(1.12, 0.11, Math.max(24, vSegments), Math.max(96, uSegments))
+  geo.computeVertexNormals()
+  return geo
+}
+
 export function createLivingMatterGeometry(
   variation: SculptureVariation,
   tier: QualityTier,
@@ -203,4 +230,17 @@ export function createLivingMatterGeometry(
     case 'loop-c':
       return createBranchedLoopGeometry(tier)
   }
+}
+
+export function createDirectorGeometry(
+  mode: DirectorGeometryMode,
+  tier: QualityTier,
+): THREE.BufferGeometry {
+  if (mode === 'parametric') {
+    return createParametricFormGeometry(tier)
+  }
+  if (mode === 'closing-ring') {
+    return createClosingRingGeometry(tier)
+  }
+  return createLivingMatterGeometry(mode, tier)
 }

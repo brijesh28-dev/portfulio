@@ -1,4 +1,5 @@
-import type { HeroLayout, MaterialMode, SculptureVariation } from '@/experience/config/sceneConfig'
+import type { HeroLayout, MaterialMode } from '@/experience/config/sceneConfig'
+import type { DirectorGeometryMode } from '@/experience/sceneDirector'
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
 export interface TelemetrySnapshot {
@@ -15,7 +16,7 @@ export interface TelemetrySnapshot {
   uTime: number
   uPointerStrength: number
   uPointer3D: [number, number, number]
-  variation: SculptureVariation
+  variation: DirectorGeometryMode
   materialMode: MaterialMode
   heroLayout: HeroLayout
   jsHeapUsedMB: number | null
@@ -52,7 +53,7 @@ export class TelemetryCollector {
     dpr: number,
     tier: QualityTier,
     cameraPos: [number, number, number],
-    variation: SculptureVariation,
+    variation: DirectorGeometryMode,
     materialMode: MaterialMode,
     heroLayout: HeroLayout,
   ): void {

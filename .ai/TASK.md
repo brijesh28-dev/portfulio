@@ -1,11 +1,10 @@
-# TASK 005 — Complete Immersive Portfolio
+# TASK 006 — Advanced Creative Interactions & Visual Transformation
 
-- **Phase**: 05 — Complete Six-Section Experience & Automated Review Workflow
+- **Phase**: 06 — Section-Aware Scene Director, Visual Diversity & Creative Interactions
 - **Owner**: Antigravity (Lead Implementation Engineer)
 - **Reviewer**: ChatGPT (Architect / Creative Director)
 - **Scope**:
-  - Preserve TASK 004 sculpture, materials, camera architecture, and Editorial Exhibition hero (`layout-a`).
-  - Build all 6 connected sections (`Arrival`, `Identity`, `Exhibition`, `Capabilities`, `Playground`, `Connection`) + `/work/:slug` case study detail route.
-  - Add centralized editable content (`src/config/portfolioContent.ts`).
-  - Add single-draw-call GPU particle constellation (`LivingMatterParticles.tsx`).
-  - Add `.ai/` handoff files, GitHub Actions CI, and `npm run review:publish`.
+  - Centralized `sceneDirector.ts` controlling visibility, geometry, material, scale, position, camera, lighting, particles, and background per section.
+  - Visual diversity across all 6 sections (Arrival loop, Identity kinetic typography, Exhibition spatial plates, Capabilities GPU particle morphs, Playground 3 artworks, Connection closing ring).
+  - Bidirectional ScrollTrigger choreography + collision-free mobile/tablet/desktop layout.
+  - Upgraded `npm run review:publish` (settled captures, desktop + mobile 6-section screenshots, contact sheet, interaction video, Drive upload).

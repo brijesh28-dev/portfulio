@@ -5,8 +5,11 @@ import { chromium } from '@playwright/test'
 
 const ROOT = process.cwd()
 const REVIEW_DIR = path.join(ROOT, '.ai', 'reviews', 'latest')
-const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-005.zip')
+const VIDEO_DIR = path.join(REVIEW_DIR, 'video')
+const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-006.zip')
 const PREVIEW_URL = 'http://127.0.0.1:4173'
+const DRIVE_REVIEWS_FOLDER_ID =
+  process.env.GOOGLE_DRIVE_REVIEWS_FOLDER_ID || '1bkvrPyYvS3-Eak46pex3WCwGpF5Cplma'
 
 const SECTIONS = ['arrival', 'identity', 'exhibition', 'capabilities', 'playground', 'connection']
 
@@ -66,15 +69,23 @@ function tryPublishToDrive(zipPath) {
   }
 
   try {
-    const versionOut = execFileSync('gdrive', ['--version'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const out = execFileSync(
+      'gdrive',
+      ['mutate', 'upload', zipPath, '--parent', DRIVE_REVIEWS_FOLDER_ID],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    const idMatch = out.match(/ID:\s*([A-Za-z0-9_-]+)/)
+    const fileId = idMatch ? idMatch[1] : null
+    const driveUrl = fileId ? `https://drive.google.com/file/d/${fileId}/view?usp=drivesdk` : null
     return {
-      status: 'gdrive_cli_ready_manual_folder',
+      status: 'uploaded_gdrive_cli',
       location: zipPath,
-      driveUrl: null,
-      note: `gdrive CLI available (${versionOut.trim()}). Run gdrive mutate upload when target folder ID is configured.`,
+      fileId,
+      driveUrl,
+      note: out.trim(),
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
@@ -82,13 +93,34 @@ function tryPublishToDrive(zipPath) {
       status: 'local_archive_only',
       location: zipPath,
       driveUrl: null,
-      note: `Automated Google Drive upload unavailable in this environment (${message.split('\n')[0]}). Consolidated ZIP saved locally.`,
+      note: `Automated Google Drive upload failed (${message.split('\n')[0]}). Consolidated ZIP saved locally.`,
     }
   }
 }
 
+async function generateContactSheet(browser, imageEntries, outPath) {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } })
+  const cardsHtml = imageEntries
+    .map((entry) => {
+      const b64 = fs.readFileSync(entry.file).toString('base64')
+      return `<div style="border:1px solid #111;background:#fff;padding:8px;">
+        <div style="font:700 11px/1.2 monospace;margin-bottom:6px;text-transform:uppercase;">${entry.label}</div>
+        <img src="data:image/png;base64,${b64}" style="width:100%;height:auto;display:block;border:1px solid #ddd;" />
+      </div>`
+    })
+    .join('')
+
+  await page.setContent(`<!doctype html><html><body style="margin:0;padding:24px;background:#eae8e1;font-family:sans-serif;">
+    <h1 style="margin:0 0 16px;font:700 20px monospace;text-transform:uppercase;">Portfulio TASK 006 — Visual Contact Sheet</h1>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">${cardsHtml}</div>
+  </body></html>`)
+  await page.screenshot({ path: outPath, fullPage: true })
+  await page.close()
+}
+
 async function main() {
-  fs.mkdirSync(REVIEW_DIR, { recursive: true })
+  fs.rmSync(REVIEW_DIR, { recursive: true, force: true })
+  fs.mkdirSync(VIDEO_DIR, { recursive: true })
 
   const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
   const previewProc = spawn(
@@ -104,8 +136,12 @@ async function main() {
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'],
     })
 
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-    const page = await context.newPage()
+    // 1. Desktop captures + short interaction video recording
+    const desktopCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      recordVideo: { dir: VIDEO_DIR, size: { width: 1280, height: 720 } },
+    })
+    const page = await desktopCtx.newPage()
 
     const consoleErrors = []
     page.on('console', (msg) => {
@@ -114,34 +150,54 @@ async function main() {
 
     await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
     await page.locator('[data-webgl-ready="true"]').waitFor({ timeout: 15000 })
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(900)
 
     const sectionDiagnostics = {}
+    const contactEntries = []
 
     for (let i = 0; i < SECTIONS.length; i += 1) {
       const sectionId = SECTIONS[i]
       await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded()
-      await page.waitForTimeout(450)
-      await page.screenshot({
-        path: path.join(REVIEW_DIR, `0${i + 1}-${sectionId}-desktop.png`),
-      })
+      await page.waitForTimeout(900)
+      if (sectionId === 'playground') {
+        await page.getByRole('button', { name: /optical matter/i }).click()
+        await page.waitForTimeout(700)
+      }
+      const file = path.join(REVIEW_DIR, `0${i + 1}-${sectionId}-desktop.png`)
+      await page.screenshot({ path: file })
+      contactEntries.push({ label: `Desktop 0${i + 1} ${sectionId}`, file })
       sectionDiagnostics[sectionId] = await page.evaluate(
         () => window.__PORTFULIO_DIAGNOSTICS__?.() ?? null,
       )
     }
 
     await page.goto(`${PREVIEW_URL}/work/kinetic-monolith`, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(400)
-    await page.screenshot({
-      path: path.join(REVIEW_DIR, '07-project-detail-desktop.png'),
-    })
+    await page.waitForTimeout(700)
+    const detailFile = path.join(REVIEW_DIR, '07-project-detail-desktop.png')
+    await page.screenshot({ path: detailFile })
+    contactEntries.push({ label: 'Desktop 07 project detail', file: detailFile })
 
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(450)
-    await page.screenshot({
-      path: path.join(REVIEW_DIR, '08-arrival-mobile-390.png'),
-    })
+    await desktopCtx.close()
+
+    // 2. Mobile captures of all six sections (390x844)
+    const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const mobilePage = await mobileCtx.newPage()
+    await mobilePage.goto(PREVIEW_URL, { waitUntil: 'networkidle' })
+    await mobilePage.locator('[data-webgl-ready="true"]').waitFor({ timeout: 15000 })
+    await mobilePage.waitForTimeout(900)
+
+    for (let i = 0; i < SECTIONS.length; i += 1) {
+      const sectionId = SECTIONS[i]
+      await mobilePage.locator(`#${sectionId}`).scrollIntoViewIfNeeded()
+      await mobilePage.waitForTimeout(850)
+      const file = path.join(REVIEW_DIR, `m0${i + 1}-${sectionId}-mobile-390.png`)
+      await mobilePage.screenshot({ path: file })
+      contactEntries.push({ label: `Mobile 0${i + 1} ${sectionId}`, file })
+    }
+    await mobileCtx.close()
+
+    // 3. Consolidated contact sheet
+    await generateContactSheet(browser, contactEntries, path.join(REVIEW_DIR, 'contact-sheet.png'))
 
     const perfReport = {
       generatedAt: new Date().toISOString(),
@@ -167,7 +223,12 @@ async function main() {
     JSON.stringify(publishResult, null, 2),
   )
   console.log('Review archive created:', ZIP_PATH)
-  console.log('Publish status:', publishResult.status, '-', publishResult.note)
+  console.log(
+    'Publish status:',
+    publishResult.status,
+    '-',
+    publishResult.driveUrl || publishResult.note,
+  )
 }
 
 main().catch((err) => {

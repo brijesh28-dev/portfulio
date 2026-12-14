@@ -275,6 +275,7 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
   test('navigates all six Living Matter sections, Playground controls, and /work/:slug detail route', async ({
     page,
   }) => {
+    test.setTimeout(60000)
     const consoleErrors: string[] = []
     const pageErrors: string[] = []
     page.on('console', (msg) => {
@@ -303,9 +304,10 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     await page.locator('#capabilities').scrollIntoViewIfNeeded()
     await page.getByRole('button', { name: /cap-02/i }).click()
     await expect(page.getByText(/particle focus: 72%/i)).toBeVisible()
+    await expect(page.getByText(/formation: helix/i)).toBeVisible()
 
     await page.locator('#playground').scrollIntoViewIfNeeded()
-    await page.getByRole('button', { name: /chromatic refraction/i }).click()
+    await page.getByRole('button', { name: /optical matter/i }).click()
 
     await expect
       .poll(
@@ -327,12 +329,40 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     )
     expect(diag?.materialMode).toBe('glass')
 
+    // Connection transitions to closing-ring
+    await page.locator('#connection').scrollIntoViewIfNeeded()
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(
+            () =>
+              (
+                window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+              ).__PORTFULIO_DIAGNOSTICS__?.()?.variation,
+          ),
+        { timeout: 5000 },
+      )
+      .toBe('closing-ring')
+
+    // Reverse scroll restores Arrival loop-a + hybrid
+    await page.locator('#arrival').scrollIntoViewIfNeeded()
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(
+            () =>
+              (
+                window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+              ).__PORTFULIO_DIAGNOSTICS__?.()?.variation,
+          ),
+        { timeout: 5000 },
+      )
+      .toBe('loop-a')
+
     await page.locator('#exhibition').scrollIntoViewIfNeeded()
-    await page
-      .getByRole('link', { name: /kinetic monolith/i })
-      .first()
-      .click()
-    await expect(page.getByRole('heading', { name: /kinetic monolith/i })).toBeVisible()
+    await page.getByRole('button', { name: /next exhibition study/i }).click()
+    await page.getByRole('link', { name: /open case study/i }).click()
+    await expect(page.getByRole('heading', { name: /refraction atlas/i })).toBeVisible()
     await page.getByRole('link', { name: /back to portfolio/i }).click()
     await expect(page.getByRole('heading', { name: /digital matter/i })).toBeVisible()
 

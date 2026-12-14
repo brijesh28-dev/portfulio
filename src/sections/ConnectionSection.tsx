@@ -1,14 +1,10 @@
-import { ArrowUp, Check, Copy, Send } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { ArrowUp, Check, Copy } from 'lucide-react'
+import { useState } from 'react'
 import { PORTFOLIO_CONTENT } from '@/config/portfolioContent'
 
 export function ConnectionSection() {
   const { connection, identity } = PORTFOLIO_CONTENT
   const [copied, setCopied] = useState(false)
-  const [nameInput, setNameInput] = useState('')
-  const [emailInput, setEmailInput] = useState('')
-  const [messageInput, setMessageInput] = useState('')
-  const [submitted, setSubmitted] = useState(false)
 
   const handleCopyEmail = async () => {
     try {
@@ -18,14 +14,6 @@ export function ConnectionSection() {
     } catch {
       setCopied(true)
     }
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!nameInput.trim() || !emailInput.trim() || !messageInput.trim()) {
-      return
-    }
-    setSubmitted(true)
   }
 
   const handleBackToTop = () => {
@@ -39,8 +27,8 @@ export function ConnectionSection() {
       aria-labelledby="connection-heading"
       className="relative border-t border-[#111111]/15 py-24 md:py-32"
     >
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-        <div className="space-y-6 md:col-span-6" data-sculpture-ignore="true">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-center">
+        <div className="space-y-6 md:col-span-7" data-sculpture-ignore="true">
           <div className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.2em] text-[#111111] uppercase">
             <span className="inline-block h-2 w-2 bg-[#C4F82A] ring-1 ring-[#111111]" />
             <span>{identity.availability}</span>
@@ -52,12 +40,12 @@ export function ConnectionSection() {
 
           <h2
             id="connection-heading"
-            className="text-[clamp(2.25rem,5.2vw,4.5rem)] font-bold leading-[0.94] tracking-[-0.035em] text-[#111111] uppercase"
+            className="text-[clamp(2.25rem,5.4vw,4.75rem)] font-bold leading-[0.94] tracking-[-0.035em] text-[#111111] uppercase"
           >
             {connection.headline}
           </h2>
 
-          <p className="max-w-md text-sm leading-relaxed text-[#111111]/80">
+          <p className="max-w-lg text-sm leading-relaxed text-[#111111]/80">
             {connection.subtitle}
           </p>
 
@@ -98,99 +86,27 @@ export function ConnectionSection() {
               </a>
             ))}
           </div>
-        </div>
 
-        <div className="md:col-span-6" data-sculpture-ignore="true">
-          <div className="border border-[#111111] bg-[#EAE8E1]/95 p-6 md:p-8">
-            {submitted ? (
-              <div role="status" className="space-y-4 py-8">
-                <span className="inline-block bg-[#C4F82A] px-2.5 py-1 font-mono text-[11px] font-medium text-[#111111] uppercase">
-                  Preview Recorded (Placeholder)
-                </span>
-                <h3 className="text-xl font-bold text-[#111111] uppercase">
-                  Thank you, {nameInput}
-                </h3>
-                <p className="text-sm leading-relaxed text-[#111111]/80">
-                  This static portfolio preview does not transmit emails to a backend yet. Connect
-                  your preferred form endpoint or mailto handler before production launch.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitted(false)
-                    setNameInput('')
-                    setEmailInput('')
-                    setMessageInput('')
-                  }}
-                  className="cursor-pointer border border-[#111111] px-3 py-1.5 font-mono text-[11px] uppercase hover:bg-[#111111] hover:text-[#EAE8E1]"
-                >
-                  Compose Another
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="font-mono text-[11px] tracking-[0.18em] text-[#111111]/65 uppercase">
-                  Direct Inquiry (Static Placeholder)
-                </div>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] text-[#111111] uppercase">Name</span>
-                  <input
-                    type="text"
-                    required
-                    value={nameInput}
-                    onChange={(event) => setNameInput(event.target.value)}
-                    placeholder="Your Name"
-                    className="mt-1.5 w-full border border-[#111111]/30 bg-white/70 px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] text-[#111111] uppercase">Email</span>
-                  <input
-                    type="email"
-                    required
-                    value={emailInput}
-                    onChange={(event) => setEmailInput(event.target.value)}
-                    placeholder="you@domain.example"
-                    className="mt-1.5 w-full border border-[#111111]/30 bg-white/70 px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] text-[#111111] uppercase">Brief</span>
-                  <textarea
-                    rows={3}
-                    required
-                    value={messageInput}
-                    onChange={(event) => setMessageInput(event.target.value)}
-                    placeholder="Project scope, timeline, or creative collaboration..."
-                    className="mt-1.5 w-full border border-[#111111]/30 bg-white/70 px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </label>
-
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                  <button
-                    type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 border border-[#111111] bg-[#111111] px-4 py-2.5 font-mono text-xs tracking-wider text-[#EAE8E1] uppercase transition-colors hover:bg-[#C4F82A] hover:text-[#111111]"
-                  >
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Preview Send</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleBackToTop}
-                    className="inline-flex cursor-pointer items-center gap-1 font-mono text-[11px] tracking-wider text-[#111111]/75 uppercase hover:text-[#111111]"
-                  >
-                    <span>Return to Arrival</span>
-                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </form>
-            )}
+          <div className="border border-[#111111]/20 bg-[#EAE8E1]/90 p-4 font-mono text-[11px] text-[#111111]/75">
+            Backend form submission is not configured in this static exhibition build. Use the email
+            or social channels above once finalized.
           </div>
+
+          <button
+            type="button"
+            onClick={handleBackToTop}
+            className="inline-flex cursor-pointer items-center gap-1.5 border border-[#111111] px-3.5 py-2 font-mono text-[11px] tracking-wider text-[#111111] uppercase transition-colors hover:bg-[#111111] hover:text-[#EAE8E1]"
+          >
+            <span>Return to Arrival</span>
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
+
+        <div
+          data-sculpture-zone="true"
+          className="h-[34dvh] md:col-span-5 md:h-[48dvh]"
+          aria-hidden="true"
+        />
       </div>
 
       <p className="mt-12 border-t border-[#111111]/12 pt-5 font-mono text-[11px] tracking-wider text-[#111111]/60 uppercase">

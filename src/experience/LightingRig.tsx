@@ -1,12 +1,19 @@
 import { Environment, Lightformer } from '@react-three/drei'
+import { resolveDirective } from '@/experience/sceneDirector'
 import { useAppStore } from '@/state/useAppStore'
 
 export function LightingRig() {
   const preset = useAppStore((state) => state.experience.environmentPreset)
   const intensity = useAppStore((state) => state.experience.environmentIntensity)
+  const activeSection = useAppStore((state) => state.activeSection)
+  const playgroundArtwork = useAppStore((state) => state.playgroundArtwork)
+  const activeCapabilityId = useAppStore((state) => state.activeCapabilityId)
 
-  const keyIntensity = preset === 'high-contrast' ? 2.2 : preset === 'studio' ? 1.85 : 1.6
-  const fillIntensity = preset === 'high-contrast' ? 0.55 : 0.95
+  const directive = resolveDirective(activeSection, playgroundArtwork, activeCapabilityId)
+  const keyIntensity =
+    (preset === 'high-contrast' ? 2.2 : preset === 'studio' ? 1.85 : 1.6) *
+    (directive.keyLightIntensity / 2.2)
+  const fillIntensity = (preset === 'high-contrast' ? 0.55 : 0.95) * directive.fillLightIntensity
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { SectionId } from '@/config/portfolioContent'
 import { DEFAULT_EXPERIENCE_CONFIG, type ExperienceConfig } from '@/experience/config/sceneConfig'
+import type { PlaygroundArtworkId } from '@/experience/sceneDirector'
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
 export interface AppState {
@@ -13,6 +14,7 @@ export interface AppState {
   activeSection: SectionId
   activeCapabilityId: string
   activeExperimentId: string
+  playgroundArtwork: PlaygroundArtworkId
   hoveredProjectSlug: string | null
   experience: ExperienceConfig
   setQualityTier: (tier: QualityTier) => void
@@ -24,6 +26,7 @@ export interface AppState {
   setActiveSection: (section: SectionId) => void
   setActiveCapabilityId: (id: string) => void
   setActiveExperimentId: (id: string) => void
+  setPlaygroundArtwork: (artwork: PlaygroundArtworkId) => void
   setHoveredProjectSlug: (slug: string | null) => void
   setExperienceConfig: (partial: Partial<ExperienceConfig>) => void
   resetExperienceConfig: () => void
@@ -39,6 +42,7 @@ export const useAppStore = create<AppState>()((set) => ({
   activeSection: 'arrival',
   activeCapabilityId: 'webgl-shaders',
   activeExperimentId: 'harmonic-field',
+  playgroundArtwork: 'parametric',
   hoveredProjectSlug: null,
   experience: DEFAULT_EXPERIENCE_CONFIG,
   setQualityTier: (qualityTier) => set({ qualityTier }),
@@ -50,6 +54,7 @@ export const useAppStore = create<AppState>()((set) => ({
   setActiveSection: (activeSection) => set({ activeSection }),
   setActiveCapabilityId: (activeCapabilityId) => set({ activeCapabilityId }),
   setActiveExperimentId: (activeExperimentId) => set({ activeExperimentId }),
+  setPlaygroundArtwork: (playgroundArtwork) => set({ playgroundArtwork }),
   setHoveredProjectSlug: (hoveredProjectSlug) => set({ hoveredProjectSlug }),
   setExperienceConfig: (partial) =>
     set((state) => ({

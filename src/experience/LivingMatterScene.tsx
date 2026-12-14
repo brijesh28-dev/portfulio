@@ -8,6 +8,7 @@ import { PostProcessing } from '@/experience/PostProcessing'
 import { stepDownQualityTier } from '@/experience/utils/deviceTier'
 import { FramePerformanceMonitor } from '@/experience/utils/performanceMonitor'
 import { TelemetryCollector, telemetrySnapshot } from '@/experience/utils/telemetry'
+import { resolveDirective } from '@/experience/sceneDirector'
 import { useAppStore } from '@/state/useAppStore'
 
 declare global {
@@ -24,7 +25,12 @@ export function LivingMatterScene() {
   const reducedMotion = useAppStore((state) => state.reducedMotion)
   const qualityTier = useAppStore((state) => state.qualityTier)
   const experience = useAppStore((state) => state.experience)
+  const activeSection = useAppStore((state) => state.activeSection)
+  const playgroundArtwork = useAppStore((state) => state.playgroundArtwork)
+  const activeCapabilityId = useAppStore((state) => state.activeCapabilityId)
   const setQualityTier = useAppStore((state) => state.setQualityTier)
+
+  const directive = resolveDirective(activeSection, playgroundArtwork, activeCapabilityId)
 
   const activeTier =
     experience.qualityOverride === 'auto' ? qualityTier : experience.qualityOverride
@@ -67,13 +73,14 @@ export function LivingMatterScene() {
 
   useFrame((state, rawDelta) => {
     const camPos = state.camera.position
+    const isLab = typeof window !== 'undefined' && window.location.pathname === '/lab'
     telemetryRef.current?.record(
       rawDelta,
       gl.getPixelRatio(),
       activeTier,
       [Number(camPos.x.toFixed(3)), Number(camPos.y.toFixed(3)), Number(camPos.z.toFixed(3))],
-      experience.variation,
-      experience.materialMode,
+      isLab ? experience.variation : directive.geometryMode,
+      isLab ? experience.materialMode : directive.materialMode,
       experience.heroLayout,
     )
 
@@ -92,7 +99,7 @@ export function LivingMatterScene() {
   return (
     <>
       {experience.heroLayout !== 'layout-c' ? (
-        <color attach="background" args={['#eae8e1']} />
+        <color attach="background" args={[directive.backgroundHex]} />
       ) : null}
       <LightingRig />
       <CameraRig />

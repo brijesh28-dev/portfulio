@@ -46,7 +46,7 @@ describe('App DIGITAL MATTER shell', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /spatial case studies/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /spatial engineering stack/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /interactive experiments/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /interactive artworks/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /initiate a conversation/i })).toBeInTheDocument()
   })
 })
