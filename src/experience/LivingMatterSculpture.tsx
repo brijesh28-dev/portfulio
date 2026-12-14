@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import type { SectionId } from '@/config/portfolioContent'
 import { createLivingMatterGeometry } from '@/experience/geometry/livingMatterGeometries'
 import { pointerState } from '@/experience/input/pointerState'
 import { LivingMatterMaterial } from '@/experience/materials/LivingMatterMaterial'
@@ -10,6 +11,18 @@ import {
   type LivingMatterUniforms,
 } from '@/shaders/common/simplex3d.glsl'
 import { useAppStore } from '@/state/useAppStore'
+
+const SECTION_SCULPTURE_TRANSFORMS: Record<
+  SectionId,
+  { scale: number; offsetX: number; offsetY: number }
+> = {
+  arrival: { scale: 1.0, offsetX: 0, offsetY: 0 },
+  identity: { scale: 1.12, offsetX: -0.2, offsetY: 0.06 },
+  exhibition: { scale: 0.92, offsetX: 0.35, offsetY: -0.04 },
+  capabilities: { scale: 0.84, offsetX: 0, offsetY: 0.08 },
+  playground: { scale: 1.05, offsetX: 0.25, offsetY: 0 },
+  connection: { scale: 0.96, offsetX: 0, offsetY: 0.04 },
+}
 
 export function LivingMatterSculpture() {
   const meshRef = useRef<THREE.Mesh>(null)
@@ -26,6 +39,7 @@ export function LivingMatterSculpture() {
 
   const qualityTier = useAppStore((state) => state.qualityTier)
   const reducedMotion = useAppStore((state) => state.reducedMotion)
+  const activeSection = useAppStore((state) => state.activeSection)
   const experience = useAppStore((state) => state.experience)
 
   const activeTier =
@@ -137,9 +151,10 @@ export function LivingMatterSculpture() {
     ]
 
     if (meshRef.current) {
-      // Calm, organic breathing sway + physical drag torque
+      // Calm, organic breathing sway + physical drag torque + section spatial framing
       const targetRotY = pointerState.dragX * 0.95 + Math.sin(uniforms.uTime.value * 0.25) * 0.22
       const targetRotX = -pointerState.dragY * 0.6 + Math.cos(uniforms.uTime.value * 0.2) * 0.1
+      const sectionPose = SECTION_SCULPTURE_TRANSFORMS[activeSection]
       meshRef.current.rotation.y = THREE.MathUtils.damp(
         meshRef.current.rotation.y,
         targetRotY,
@@ -152,6 +167,20 @@ export function LivingMatterSculpture() {
         4.2,
         delta,
       )
+      meshRef.current.position.x = THREE.MathUtils.damp(
+        meshRef.current.position.x,
+        sectionPose.offsetX,
+        3.5,
+        delta,
+      )
+      meshRef.current.position.y = THREE.MathUtils.damp(
+        meshRef.current.position.y,
+        sectionPose.offsetY,
+        3.5,
+        delta,
+      )
+      const nextScale = THREE.MathUtils.damp(meshRef.current.scale.x, sectionPose.scale, 3.5, delta)
+      meshRef.current.scale.setScalar(nextScale)
     }
 
     if (!pointerState.isDown) {

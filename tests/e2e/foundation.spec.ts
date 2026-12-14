@@ -66,20 +66,34 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
     expect(headerDiag?.uPointerStrength ?? 0).toBeLessThan(0.05)
 
     // BUG-010 & BUG-011: Pointer inside sculpture zone drives surface disturbance
-    const zoneBox = await page.locator('[data-sculpture-zone="true"]:visible').boundingBox()
+    const zoneBox = await page
+      .locator('#arrival [data-sculpture-zone="true"]:visible')
+      .first()
+      .boundingBox()
     expect(zoneBox).not.toBeNull()
     const targetX = zoneBox!.x + zoneBox!.width * 0.5
     const targetY = zoneBox!.y + zoneBox!.height * 0.5
 
     await page.mouse.move(targetX, targetY, { steps: 6 })
-    await page.waitForTimeout(450)
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(
+            () =>
+              (
+                window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+              ).__PORTFULIO_DIAGNOSTICS__?.()?.uPointerStrength ?? 0,
+          ),
+        { timeout: 5000 },
+      )
+      .toBeGreaterThan(0.05)
+
     const activeDiag = await page.evaluate(() =>
       (
         window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
       ).__PORTFULIO_DIAGNOSTICS__?.(),
     )
     expect(activeDiag).toBeDefined()
-    expect(activeDiag!.uPointerStrength).toBeGreaterThan(0.05)
 
     const beforeCamZ = activeDiag!.cameraPosition[2]
 
@@ -256,5 +270,73 @@ test.describe('DIGITAL MATTER prototype & hardening checks', () => {
         ).__PORTFULIO_DIAGNOSTICS__?.()?.renderCount ?? 0,
     )
     expect(renderCountAfterRestore).toBeGreaterThan(renderCountBeforeRestore)
+  })
+
+  test('navigates all six Living Matter sections, Playground controls, and /work/:slug detail route', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text())
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('[data-testid="scene-canvas-layer"]')).toHaveAttribute(
+      'data-webgl-ready',
+      'true',
+    )
+
+    for (const id of [
+      'arrival',
+      'identity',
+      'exhibition',
+      'capabilities',
+      'playground',
+      'connection',
+    ]) {
+      await expect(page.locator(`#${id}`)).toBeAttached()
+    }
+
+    await page.locator('#capabilities').scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: /cap-02/i }).click()
+    await expect(page.getByText(/particle focus: 72%/i)).toBeVisible()
+
+    await page.locator('#playground').scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: /chromatic refraction/i }).click()
+
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(
+            () =>
+              (
+                window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+              ).__PORTFULIO_DIAGNOSTICS__?.()?.variation,
+          ),
+        { timeout: 5000 },
+      )
+      .toBe('loop-b')
+
+    const diag = await page.evaluate(() =>
+      (
+        window as unknown as { __PORTFULIO_DIAGNOSTICS__?: () => DiagnosticsSnapshot }
+      ).__PORTFULIO_DIAGNOSTICS__?.(),
+    )
+    expect(diag?.materialMode).toBe('glass')
+
+    await page.locator('#exhibition').scrollIntoViewIfNeeded()
+    await page
+      .getByRole('link', { name: /kinetic monolith/i })
+      .first()
+      .click()
+    await expect(page.getByRole('heading', { name: /kinetic monolith/i })).toBeVisible()
+    await page.getByRole('link', { name: /back to portfolio/i }).click()
+    await expect(page.getByRole('heading', { name: /digital matter/i })).toBeVisible()
+
+    expect(consoleErrors).toEqual([])
+    expect(pageErrors).toEqual([])
   })
 })

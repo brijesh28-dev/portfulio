@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { SectionId } from '@/config/portfolioContent'
 import { DEFAULT_EXPERIENCE_CONFIG, type ExperienceConfig } from '@/experience/config/sceneConfig'
 import type { QualityTier } from '@/experience/utils/deviceTier'
 
@@ -9,7 +10,10 @@ export interface AppState {
   webglContextLost: boolean
   webglRecoveryAttempts: number
   webglRecoveryExhausted: boolean
-  activeSection: string
+  activeSection: SectionId
+  activeCapabilityId: string
+  activeExperimentId: string
+  hoveredProjectSlug: string | null
   experience: ExperienceConfig
   setQualityTier: (tier: QualityTier) => void
   setReducedMotion: (reduced: boolean) => void
@@ -17,7 +21,10 @@ export interface AppState {
   setWebglContextLost: (lost: boolean) => void
   setWebglRecoveryAttempts: (attempts: number) => void
   setWebglRecoveryExhausted: (exhausted: boolean) => void
-  setActiveSection: (section: string) => void
+  setActiveSection: (section: SectionId) => void
+  setActiveCapabilityId: (id: string) => void
+  setActiveExperimentId: (id: string) => void
+  setHoveredProjectSlug: (slug: string | null) => void
   setExperienceConfig: (partial: Partial<ExperienceConfig>) => void
   resetExperienceConfig: () => void
 }
@@ -30,6 +37,9 @@ export const useAppStore = create<AppState>()((set) => ({
   webglRecoveryAttempts: 0,
   webglRecoveryExhausted: false,
   activeSection: 'arrival',
+  activeCapabilityId: 'webgl-shaders',
+  activeExperimentId: 'harmonic-field',
+  hoveredProjectSlug: null,
   experience: DEFAULT_EXPERIENCE_CONFIG,
   setQualityTier: (qualityTier) => set({ qualityTier }),
   setReducedMotion: (reducedMotion) => set({ reducedMotion }),
@@ -38,6 +48,9 @@ export const useAppStore = create<AppState>()((set) => ({
   setWebglRecoveryAttempts: (webglRecoveryAttempts) => set({ webglRecoveryAttempts }),
   setWebglRecoveryExhausted: (webglRecoveryExhausted) => set({ webglRecoveryExhausted }),
   setActiveSection: (activeSection) => set({ activeSection }),
+  setActiveCapabilityId: (activeCapabilityId) => set({ activeCapabilityId }),
+  setActiveExperimentId: (activeExperimentId) => set({ activeExperimentId }),
+  setHoveredProjectSlug: (hoveredProjectSlug) => set({ hoveredProjectSlug }),
   setExperienceConfig: (partial) =>
     set((state) => ({
       experience: { ...state.experience, ...partial },

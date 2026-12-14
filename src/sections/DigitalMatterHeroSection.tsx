@@ -30,18 +30,6 @@ export function DigitalMatterHeroSection() {
             scrub: 0.6,
           },
         })
-
-        gsap.from('.dm-scroll-reveal', {
-          y: 28,
-          opacity: 0,
-          duration: 0.85,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.dm-scroll-section',
-            start: 'top 78%',
-            once: true,
-          },
-        })
       })
 
       return () => mm.revert()
@@ -50,7 +38,7 @@ export function DigitalMatterHeroSection() {
   )
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} id="arrival" data-section="arrival" className="relative">
       {heroLayout === 'layout-a' ? (
         /* LAYOUT A — EDITORIAL EXHIBITION */
         <section className="dm-hero-stage grid min-h-[calc(100dvh-4rem)] grid-cols-1 grid-rows-[auto_1fr] gap-6 py-8 md:grid-cols-12 md:grid-rows-1 md:items-center md:py-14">
@@ -197,24 +185,6 @@ export function DigitalMatterHeroSection() {
           </div>
         </section>
       )}
-
-      {/* 02 / TRANSITION ANCHOR INTO NEXT SECTION */}
-      <section
-        aria-label="Practice Overview"
-        className="dm-scroll-section grid min-h-[70dvh] grid-cols-1 items-center border-t border-[#111111]/15 py-20 md:grid-cols-12"
-      >
-        <div className="dm-scroll-reveal md:col-span-6 md:col-start-2" data-sculpture-ignore="true">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-[#111111]/65 uppercase">
-            Selected Practice
-          </p>
-          <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[#111111]">
-            Sculptural digital systems built for clarity, tactility, and permanence.
-          </h2>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-[#111111]/80">
-            {PORTFOLIO_IDENTITY.name} — {PORTFOLIO_IDENTITY.role}.
-          </p>
-        </div>
-      </section>
     </div>
   )
 }

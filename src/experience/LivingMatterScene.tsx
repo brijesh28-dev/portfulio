@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { CameraRig } from '@/experience/CameraRig'
 import { LightingRig } from '@/experience/LightingRig'
+import { LivingMatterParticles } from '@/experience/LivingMatterParticles'
 import { LivingMatterSculpture } from '@/experience/LivingMatterSculpture'
 import { PostProcessing } from '@/experience/PostProcessing'
 import { stepDownQualityTier } from '@/experience/utils/deviceTier'
@@ -96,6 +97,7 @@ export function LivingMatterScene() {
       <LightingRig />
       <CameraRig />
       <LivingMatterSculpture />
+      <LivingMatterParticles />
       <PostProcessing />
     </>
   )

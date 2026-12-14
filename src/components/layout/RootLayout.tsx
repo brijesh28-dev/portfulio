@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
+import { SectionNav } from '@/components/ui/SectionNav'
 import { PORTFOLIO_IDENTITY } from '@/config/portfolioIdentity'
 
 export interface RootLayoutProps {
@@ -28,8 +29,9 @@ export function RootLayout({ children }: RootLayoutProps) {
             {PORTFOLIO_IDENTITY.name}
           </Link>
 
-          <nav aria-label="Primary" className="flex items-center gap-6 font-mono text-xs">
-            <span className="hidden text-[#111111]/65 sm:inline">{PORTFOLIO_IDENTITY.role}</span>
+          <div className="flex items-center gap-6 font-mono text-xs">
+            {location.pathname === '/' ? <SectionNav /> : null}
+            <span className="hidden text-[#111111]/65 xl:inline">{PORTFOLIO_IDENTITY.role}</span>
             {import.meta.env.DEV ? (
               <Link
                 to={isLab ? '/' : '/lab'}
@@ -38,7 +40,7 @@ export function RootLayout({ children }: RootLayoutProps) {
                 {isLab ? 'Exit Lab' : 'Dev Lab'}
               </Link>
             ) : null}
-          </nav>
+          </div>
         </div>
       </header>
 
