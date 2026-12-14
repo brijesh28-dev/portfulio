@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 const ROOT = process.cwd()
 const REVIEW_DIR = path.join(ROOT, '.ai', 'reviews', 'latest')
 const VIDEO_DIR = path.join(REVIEW_DIR, 'video')
-const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-007.zip')
+const ZIP_PATH = path.join(ROOT, '.ai', 'reviews', 'portfulio-review-task-008.zip')
 const PREVIEW_URL = 'http://127.0.0.1:4173'
 const DRIVE_REVIEWS_FOLDER_ID =
   process.env.GOOGLE_DRIVE_REVIEWS_FOLDER_ID || '1bkvrPyYvS3-Eak46pex3WCwGpF5Cplma'
@@ -134,7 +134,7 @@ async function generateContactSheet(browser, imageEntries, outPath) {
     .join('')
 
   await page.setContent(`<!doctype html><html><body style="margin:0;padding:24px;background:#eae8e1;font-family:sans-serif;">
-    <h1 style="margin:0 0 16px;font:700 20px monospace;text-transform:uppercase;">Portfulio TASK 007 — Visual Contact Sheet</h1>
+    <h1 style="margin:0 0 16px;font:700 20px monospace;text-transform:uppercase;">Portfulio TASK 008 — Visual Contact Sheet</h1>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">${cardsHtml}</div>
   </body></html>`)
   await page.screenshot({ path: outPath, fullPage: true })
@@ -288,6 +288,48 @@ async function main() {
       path.join(REVIEW_DIR, 'performance-report.json'),
       JSON.stringify(perfReport, null, 2),
     )
+
+    let lighthouseScores = null
+    try {
+      const lhOutPath = path.join(REVIEW_DIR, 'lighthouse-report.json')
+      execFileSync(
+        process.platform === 'win32' ? 'npx.cmd' : 'npx',
+        [
+          '--yes',
+          'lighthouse',
+          PREVIEW_URL,
+          '--only-categories=performance,accessibility,best-practices,seo',
+          '--output=json',
+          `--output-path=${lhOutPath}`,
+          '--chrome-flags=--headless=new --no-sandbox',
+          '--quiet',
+        ],
+        { cwd: ROOT, stdio: 'ignore', shell: process.platform === 'win32' },
+      )
+      if (fs.existsSync(lhOutPath)) {
+        const lhJson = JSON.parse(fs.readFileSync(lhOutPath, 'utf8'))
+        lighthouseScores = Object.fromEntries(
+          Object.entries(lhJson.categories || {}).map(([k, v]) => [
+            k,
+            Math.round((v.score || 0) * 100),
+          ]),
+        )
+      }
+    } catch {
+      lighthouseScores = { note: 'Lighthouse audit unavailable in this run' }
+    }
+
+    const manifest = {
+      task: 'TASK 008',
+      sourceCommit: commitHash,
+      buildId: `build-${commitHash.slice(0, 7)}`,
+      captureTimestamp: perfReport.generatedAt,
+      browserAndGpu: hardwareReport.gpuRenderer || 'Chromium',
+      viewports: ['1440x900', '390x844'],
+      qualityTier: hardwareReport.sections?.arrival?.tier || 'ultra',
+      lighthouseScores,
+    }
+    fs.writeFileSync(path.join(REVIEW_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2))
 
     await browser.close()
   } finally {

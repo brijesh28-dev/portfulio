@@ -42,8 +42,8 @@ export function DigitalMatterHeroSection() {
       {heroLayout === 'layout-a' ? (
         /* LAYOUT A — EDITORIAL EXHIBITION */
         <section className="dm-hero-stage grid min-h-[calc(100dvh-4rem)] grid-cols-1 grid-rows-[auto_1fr] gap-4 py-6 md:grid-cols-12 md:grid-rows-1 md:items-center md:gap-6 md:py-14">
-          <div className="md:hidden" aria-hidden="true">
-            <div className="h-[34dvh]" data-sculpture-zone="true" />
+          <div className="mb-2 md:hidden" aria-hidden="true">
+            <div className="h-[35dvh]" data-sculpture-zone="true" />
           </div>
 
           <div

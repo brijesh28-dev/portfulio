@@ -61,7 +61,7 @@ export function AppProviders({ children }: AppProvidersProps) {
   }, [setQualityTier, setReducedMotion])
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <MotionConfig reducedMotion="user">
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </MotionConfig>

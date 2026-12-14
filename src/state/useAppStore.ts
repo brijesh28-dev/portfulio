@@ -12,6 +12,7 @@ export interface AppState {
   webglRecoveryAttempts: number
   webglRecoveryExhausted: boolean
   activeSection: SectionId
+  currentRoute: string
   activeCapabilityId: string
   activeExperimentId: string
   playgroundArtwork: PlaygroundArtworkId
@@ -24,6 +25,7 @@ export interface AppState {
   setWebglRecoveryAttempts: (attempts: number) => void
   setWebglRecoveryExhausted: (exhausted: boolean) => void
   setActiveSection: (section: SectionId) => void
+  setCurrentRoute: (route: string) => void
   setActiveCapabilityId: (id: string) => void
   setActiveExperimentId: (id: string) => void
   setPlaygroundArtwork: (artwork: PlaygroundArtworkId) => void
@@ -40,6 +42,7 @@ export const useAppStore = create<AppState>()((set) => ({
   webglRecoveryAttempts: 0,
   webglRecoveryExhausted: false,
   activeSection: 'arrival',
+  currentRoute: '/',
   activeCapabilityId: 'webgl-shaders',
   activeExperimentId: 'harmonic-field',
   playgroundArtwork: 'parametric',
@@ -52,6 +55,7 @@ export const useAppStore = create<AppState>()((set) => ({
   setWebglRecoveryAttempts: (webglRecoveryAttempts) => set({ webglRecoveryAttempts }),
   setWebglRecoveryExhausted: (webglRecoveryExhausted) => set({ webglRecoveryExhausted }),
   setActiveSection: (activeSection) => set({ activeSection }),
+  setCurrentRoute: (currentRoute) => set({ currentRoute }),
   setActiveCapabilityId: (activeCapabilityId) => set({ activeCapabilityId }),
   setActiveExperimentId: (activeExperimentId) => set({ activeExperimentId }),
   setPlaygroundArtwork: (playgroundArtwork) => set({ playgroundArtwork }),

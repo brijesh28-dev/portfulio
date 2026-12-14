@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { SectionNav } from '@/components/ui/SectionNav'
 import { PORTFOLIO_IDENTITY } from '@/config/portfolioIdentity'
+import { useAppStore } from '@/state/useAppStore'
 
 export interface RootLayoutProps {
   children: ReactNode
@@ -10,6 +11,11 @@ export interface RootLayoutProps {
 export function RootLayout({ children }: RootLayoutProps) {
   const location = useLocation()
   const isLab = location.pathname === '/lab'
+  const setCurrentRoute = useAppStore((state) => state.setCurrentRoute)
+
+  useEffect(() => {
+    setCurrentRoute(location.pathname)
+  }, [location.pathname, setCurrentRoute])
 
   return (
     <div className="relative z-20 flex min-h-dvh flex-col">

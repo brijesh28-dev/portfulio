@@ -31,7 +31,7 @@ export function LightingRig() {
         color="#c4f82a"
       />
 
-      <Environment resolution={256} frames={1} environmentIntensity={intensity}>
+      <Environment resolution={128} frames={1} environmentIntensity={intensity}>
         {/* Broad overhead studio softbox strip */}
         <Lightformer
           form="rect"

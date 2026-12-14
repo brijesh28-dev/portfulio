@@ -5,7 +5,7 @@ import { createDirectorGeometry } from '@/experience/geometry/livingMatterGeomet
 import { pointerState } from '@/experience/input/pointerState'
 import { LivingMatterMaterial } from '@/experience/materials/LivingMatterMaterial'
 import { resolveDirective } from '@/experience/sceneDirector'
-import { measureSculptureZoneFit } from '@/experience/spatialBounds'
+import { computeProjectedBoundsFit } from '@/experience/spatialBounds'
 import { telemetrySnapshot } from '@/experience/utils/telemetry'
 import {
   createLivingMatterUniforms,
@@ -139,22 +139,39 @@ export function LivingMatterSculpture() {
     ]
 
     if (meshRef.current) {
-      // Calm, organic breathing sway + physical drag torque + scene director spatial framing
-      const isProjectDetail =
-        typeof window !== 'undefined' && window.location.pathname.startsWith('/work/')
+      // Calm, organic breathing sway + physical drag torque + projected bounds containment
+      const isMobile = state.size.width < 768
       const targetRotY = pointerState.dragX * 0.95 + Math.sin(uniforms.uTime.value * 0.25) * 0.22
       const targetRotX = -pointerState.dragY * 0.6 + Math.cos(uniforms.uTime.value * 0.2) * 0.1
-      const targetPos = isLab ? [0, 0, 0] : directive.sculpturePos
+      const rawPos = isLab ? [0, 0, 0] : directive.sculpturePos
+      const targetPosX =
+        isMobile && (activeSection === 'playground' || activeSection === 'connection')
+          ? 0
+          : (rawPos[0] ?? 0)
+      const targetPosY = rawPos[1] ?? 0
+      const targetPosZ =
+        isMobile && (activeSection === 'playground' || activeSection === 'connection')
+          ? 0
+          : (rawPos[2] ?? 0)
 
       let targetScale = isLab ? 1.0 : directive.sculptureVisible ? directive.sculptureScale : 0.005
-      if (!isLab && isProjectDetail) {
-        targetScale = 0.005
-      } else if (!isLab && directive.sculptureVisible) {
-        const fit = measureSculptureZoneFit(activeSection, state.size.width, state.size.height)
-        if (fit.hasZone) {
-          targetScale *= fit.scaleFactor
+      if (!isLab && directive.sculptureVisible) {
+        const fit = computeProjectedBoundsFit(
+          geometry,
+          state.camera,
+          meshRef.current.position,
+          meshRef.current.rotation,
+          targetScale,
+          activeSection,
+          state.size.width,
+          state.size.height,
+          uniforms.uDeformStrength.value + 0.06,
+        )
+        if (fit.visible) {
+          targetScale = fit.fitScale
         } else if (activeSection === 'identity' && state.size.width < 1024) {
-          // Hide decorative background sculpture on narrow viewports where Identity text spans full width
+          targetScale = 0.005
+        } else if (!fit.zone) {
           targetScale = 0.005
         }
       }
@@ -173,19 +190,19 @@ export function LivingMatterSculpture() {
       )
       meshRef.current.position.x = THREE.MathUtils.damp(
         meshRef.current.position.x,
-        targetPos[0] ?? 0,
+        targetPosX,
         4.0,
         delta,
       )
       meshRef.current.position.y = THREE.MathUtils.damp(
         meshRef.current.position.y,
-        targetPos[1] ?? 0,
+        targetPosY,
         4.0,
         delta,
       )
       meshRef.current.position.z = THREE.MathUtils.damp(
         meshRef.current.position.z,
-        targetPos[2] ?? 0,
+        targetPosZ,
         4.0,
         delta,
       )

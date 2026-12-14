@@ -59,6 +59,7 @@ export interface SocialLinkPlaceholder {
   label: string
   handle: string
   href: string
+  isPlaceholder: boolean
 }
 
 export interface PortfolioContent {
@@ -94,6 +95,7 @@ export interface PortfolioContent {
     subtitle: string
     emailPlaceholder: string
     locationPlaceholder: string
+    resumeLabel: string
     closingNote: string
     socials: SocialLinkPlaceholder[]
   }
@@ -316,11 +318,12 @@ export const PORTFOLIO_CONTENT: PortfolioContent = {
       'Placeholder contact interface concluding the Living Matter journey. Replace with your final email and channels.',
     emailPlaceholder: 'hello@your-domain.example',
     locationPlaceholder: 'Remote / Worldwide (Placeholder)',
+    resumeLabel: 'Resume PDF (Pending Owner Upload)',
     closingNote: 'Engineered with persistent WebGL, accessible DOM semantics, and zero lock-in.',
     socials: [
-      { label: 'GitHub', handle: '@your-handle', href: 'https://github.com' },
-      { label: 'LinkedIn', handle: '/in/your-handle', href: 'https://linkedin.com' },
-      { label: 'X / Twitter', handle: '@your-handle', href: 'https://x.com' },
+      { label: 'GitHub', handle: '@your-handle', href: '', isPlaceholder: true },
+      { label: 'LinkedIn', handle: '/in/your-handle', href: '', isPlaceholder: true },
+      { label: 'X / Twitter', handle: '@your-handle', href: '', isPlaceholder: true },
     ],
   },
 }

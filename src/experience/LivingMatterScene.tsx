@@ -26,10 +26,12 @@ export function LivingMatterScene() {
   const qualityTier = useAppStore((state) => state.qualityTier)
   const experience = useAppStore((state) => state.experience)
   const activeSection = useAppStore((state) => state.activeSection)
+  const currentRoute = useAppStore((state) => state.currentRoute)
   const playgroundArtwork = useAppStore((state) => state.playgroundArtwork)
   const activeCapabilityId = useAppStore((state) => state.activeCapabilityId)
   const setQualityTier = useAppStore((state) => state.setQualityTier)
 
+  const showHomeExperience = currentRoute === '/' || currentRoute === '/lab'
   const directive = resolveDirective(activeSection, playgroundArtwork, activeCapabilityId)
 
   const activeTier =
@@ -125,12 +127,19 @@ export function LivingMatterScene() {
   return (
     <>
       {experience.heroLayout !== 'layout-c' ? (
-        <color attach="background" args={[directive.backgroundHex]} />
+        <color
+          attach="background"
+          args={[showHomeExperience ? directive.backgroundHex : '#eae8e1']}
+        />
       ) : null}
       <LightingRig />
       <CameraRig />
-      <LivingMatterSculpture />
-      <LivingMatterParticles />
+      {showHomeExperience ? (
+        <>
+          <LivingMatterSculpture />
+          <LivingMatterParticles />
+        </>
+      ) : null}
       <PostProcessing />
     </>
   )

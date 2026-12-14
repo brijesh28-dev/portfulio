@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#EAE8E1" />
+  <rect x="48" y="48" width="1104" height="534" stroke="#111111" stroke-width="2" />
+  <circle cx="880" cy="315" r="170" stroke="#111111" stroke-width="28" />
+  <circle cx="880" cy="315" r="170" stroke="#C4F82A" stroke-width="4" stroke-dasharray="18 14" />
+  <text x="96" y="270" fill="#111111" font-family="sans-serif" font-size="88" font-weight="700" letter-spacing="-3">DIGITAL</text>
+  <text x="96" y="362" fill="#111111" font-family="sans-serif" font-size="88" font-weight="700" letter-spacing="-3">MATTER</text>
+  <text x="96" y="425" fill="#111111" font-family="monospace" font-size="22" letter-spacing="4">INTERACTIVE 3D PORTFOLIO</text>
+</svg>

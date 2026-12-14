@@ -74,17 +74,34 @@ export function ConnectionSection() {
           </div>
 
           <div className="flex flex-wrap gap-3 border-t border-[#111111]/15 pt-5">
-            {connection.socials.map((social) => (
-              <a
-                key={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noreferrer"
-                className="border border-[#111111]/25 px-3 py-1.5 font-mono text-[11px] tracking-wider text-[#111111] uppercase transition-colors hover:border-[#111111] hover:bg-[#111111] hover:text-[#EAE8E1]"
-              >
-                {social.label} ({social.handle})
-              </a>
-            ))}
+            {connection.socials.map((social) =>
+              social.isPlaceholder || !social.href ? (
+                <span
+                  key={social.label}
+                  aria-disabled="true"
+                  title="Placeholder channel — awaiting owner link"
+                  className="cursor-not-allowed border border-[#111111]/20 px-3 py-1.5 font-mono text-[11px] tracking-wider text-[#111111]/50 uppercase"
+                >
+                  {social.label} ({social.handle})
+                </span>
+              ) : (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="border border-[#111111]/25 px-3 py-1.5 font-mono text-[11px] tracking-wider text-[#111111] uppercase transition-colors hover:border-[#111111] hover:bg-[#111111] hover:text-[#EAE8E1]"
+                >
+                  {social.label} ({social.handle})
+                </a>
+              ),
+            )}
+            <span
+              aria-disabled="true"
+              className="cursor-not-allowed border border-[#111111]/20 px-3 py-1.5 font-mono text-[11px] tracking-wider text-[#111111]/50 uppercase"
+            >
+              {connection.resumeLabel}
+            </span>
           </div>
 
           <button
@@ -99,7 +116,7 @@ export function ConnectionSection() {
 
         <div
           data-sculpture-zone="true"
-          className="h-[34dvh] touch-pan-y md:col-span-5 md:h-[48dvh]"
+          className="order-first h-[30dvh] touch-pan-y md:order-last md:col-span-5 md:h-[48dvh]"
           aria-hidden="true"
         />
       </div>

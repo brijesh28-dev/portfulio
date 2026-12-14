@@ -37,7 +37,10 @@ function resolveHeroPose(
   if (isMobile) {
     if (activeSection === 'arrival') {
       // Dedicated responsive mobile framing: full silhouette in upper bay with generous margin
-      return { pos: [0, -0.05, 6.6], target: [0, -0.92, 0] }
+      return { pos: [0, 0.05, 6.8], target: [0, -0.88, 0] }
+    }
+    if (activeSection === 'playground' || activeSection === 'connection') {
+      return { pos: [0, 0.05, 6.2], target: [0, -0.65, 0] }
     }
     return {
       pos: [directive.cameraPos[0] * 0.4, directive.cameraPos[1], directive.cameraPos[2] + 1.5],

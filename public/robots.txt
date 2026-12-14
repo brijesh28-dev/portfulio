@@ -1,0 +1,3 @@
+# Preview build with placeholder personal content — indexing disabled until final content approval.
+User-agent: *
+Disallow: /

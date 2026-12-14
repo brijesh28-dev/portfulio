@@ -1,67 +1,158 @@
+import * as THREE from 'three'
 import type { SectionId } from '@/config/portfolioContent'
 
-export interface ZoneFitResult {
-  hasZone: boolean
-  zoneWidth: number
-  zoneHeight: number
-  scaleFactor: number
-  centerNdcX: number
-  centerNdcY: number
+export interface ZoneRect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  width: number
+  height: number
+  visibleHeight: number
 }
 
-const DEFAULT_FIT: ZoneFitResult = {
-  hasZone: false,
-  zoneWidth: 0,
-  zoneHeight: 0,
-  scaleFactor: 1,
-  centerNdcX: 0,
-  centerNdcY: 0,
+export interface ProjectedBoundsFit {
+  visible: boolean
+  fitScale: number
+  zone: ZoneRect | null
 }
 
-/**
- * Inspects the active section's `[data-sculpture-zone="true"]` DOM bay and computes
- * a responsive scale factor + NDC center so 3D geometry stays inside its reserved
- * negative-space zone and never collides with typography.
- */
-export function measureSculptureZoneFit(
+const zoneCache = new Map<string, { rect: ZoneRect | null; timestamp: number }>()
+const CACHE_TTL_MS = 120
+
+const tempBox = new THREE.Box3()
+const tempCorners = Array.from({ length: 8 }, () => new THREE.Vector3())
+const tempMat = new THREE.Matrix4()
+const tempQuat = new THREE.Quaternion()
+const tempScale = new THREE.Vector3()
+const tempPos = new THREE.Vector3()
+
+export function clearZoneCache(): void {
+  zoneCache.clear()
+}
+
+export function getCachedSculptureZone(
   sectionId: SectionId,
   viewportWidth: number,
   viewportHeight: number,
-): ZoneFitResult {
+  now = performance.now(),
+): ZoneRect | null {
   if (typeof document === 'undefined' || viewportWidth <= 0 || viewportHeight <= 0) {
-    return DEFAULT_FIT
+    return null
   }
 
-  const selector = `#${sectionId} [data-sculpture-zone="true"]`
-  const zones = document.querySelectorAll<HTMLElement>(selector)
+  const key = `${sectionId}:${viewportWidth}x${viewportHeight}`
+  const cached = zoneCache.get(key)
+  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    return cached.rect
+  }
+
+  const zones = document.querySelectorAll<HTMLElement>(`#${sectionId} [data-sculpture-zone="true"]`)
+  let bestRect: ZoneRect | null = null
 
   for (const zone of zones) {
-    const rect = zone.getBoundingClientRect()
-    if (rect.width < 120 || rect.height < 120) {
+    const r = zone.getBoundingClientRect()
+    if (r.width < 100 || r.height < 100) {
       continue
     }
-    // Check if zone has meaningful intersection with the viewport
-    const visibleTop = Math.max(0, rect.top)
-    const visibleBottom = Math.min(viewportHeight, rect.bottom)
+    const visibleTop = Math.max(0, r.top)
+    const visibleBottom = Math.min(viewportHeight, r.bottom)
     const visibleHeight = Math.max(0, visibleBottom - visibleTop)
     if (visibleHeight < 80) {
       continue
     }
 
-    const minDim = Math.min(rect.width, rect.height)
-    const scaleFactor = Math.min(1, Math.max(0.55, minDim / 380))
-    const centerX = rect.left + rect.width * 0.5
-    const centerY = rect.top + rect.height * 0.5
+    bestRect = {
+      left: r.left,
+      top: visibleTop,
+      right: r.right,
+      bottom: visibleBottom,
+      width: r.width,
+      height: r.height,
+      visibleHeight,
+    }
+    break
+  }
 
-    return {
-      hasZone: true,
-      zoneWidth: rect.width,
-      zoneHeight: rect.height,
-      scaleFactor,
-      centerNdcX: (centerX / viewportWidth) * 2 - 1,
-      centerNdcY: -((centerY / viewportHeight) * 2 - 1),
+  zoneCache.set(key, { rect: bestRect, timestamp: now })
+  return bestRect
+}
+
+/**
+ * Projects the geometry's local bounding box (expanded by displacementMargin)
+ * through the active camera at unit scale, and computes the exact scale factor
+ * needed so the projected 2D silhouette fits cleanly inside the visible DOM bay.
+ */
+export function computeProjectedBoundsFit(
+  geometry: THREE.BufferGeometry,
+  camera: THREE.Camera,
+  worldPos: THREE.Vector3,
+  rotation: THREE.Euler,
+  desiredScale: number,
+  sectionId: SectionId,
+  viewportWidth: number,
+  viewportHeight: number,
+  displacementMargin = 0.16,
+): ProjectedBoundsFit {
+  const zone = getCachedSculptureZone(sectionId, viewportWidth, viewportHeight)
+  if (!zone) {
+    return { visible: false, fitScale: 0, zone: null }
+  }
+
+  if (!geometry.boundingBox) {
+    geometry.computeBoundingBox()
+  }
+  const box = geometry.boundingBox
+  if (!box) {
+    return { visible: true, fitScale: desiredScale, zone }
+  }
+
+  tempBox.copy(box).expandByScalar(displacementMargin)
+  const min = tempBox.min
+  const max = tempBox.max
+
+  tempQuat.setFromEuler(rotation)
+  tempScale.setScalar(desiredScale)
+  tempPos.copy(worldPos)
+  tempMat.compose(tempPos, tempQuat, tempScale)
+
+  const xs = [min.x, max.x]
+  const ys = [min.y, max.y]
+  const zs = [min.z, max.z]
+
+  let minScreenX = Infinity
+  let maxScreenX = -Infinity
+  let minScreenY = Infinity
+  let maxScreenY = -Infinity
+
+  let idx = 0
+  for (const x of xs) {
+    for (const y of ys) {
+      for (const z of zs) {
+        const corner = tempCorners[idx++]!
+        corner.set(x, y, z).applyMatrix4(tempMat).project(camera)
+        const sx = (corner.x * 0.5 + 0.5) * viewportWidth
+        const sy = (-corner.y * 0.5 + 0.5) * viewportHeight
+        if (sx < minScreenX) minScreenX = sx
+        if (sx > maxScreenX) maxScreenX = sx
+        if (sy < minScreenY) minScreenY = sy
+        if (sy > maxScreenY) maxScreenY = sy
+      }
     }
   }
 
-  return DEFAULT_FIT
+  const projWidth = Math.max(1, maxScreenX - minScreenX)
+  const projHeight = Math.max(1, maxScreenY - minScreenY)
+
+  const availWidth = Math.max(40, zone.width * 0.88)
+  const availHeight = Math.max(40, zone.visibleHeight * 0.88)
+
+  const ratio = Math.min(availWidth / projWidth, availHeight / projHeight)
+  const fitScale = ratio < 1 ? desiredScale * ratio : desiredScale
+
+  if (fitScale < 0.08) {
+    return { visible: false, fitScale: 0, zone }
+  }
+
+  return { visible: true, fitScale, zone }
 }
